@@ -6,6 +6,7 @@ Run from the repository root; a failing one is a blocking item.
 - `claude plugin validate plugin` — the plugin's manifest, hooks, skills and agents
 - `npx -y -p typescript@5.6.3 tsc -p plugin` — types (the engine lays `plugin/.claude-plugin/types/` when it loads the plugin: `claude --plugin-dir plugin`, or the installed plugin; a fresh clone has none until then)
 - `claude plugin test plugin` — the plugin's tests
+- `bash plugin/tests/scripts.test.sh` — the tests of the shell scripts `/rs-build` runs
 
 # Releasing the rstack plugin
 
