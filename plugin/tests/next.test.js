@@ -33,6 +33,9 @@ Object.defineProperty(exports, "__esModule", { value: true });
 //     tickets: [{ title? }] (what listTickets gives); sessionsJson: the JSON
 //     text `list_sessions` answers ([{ title, isArchived }]); upper-case ids out
 //   startArgs(row, description) -> the input of `start_session`, `tool` aside
+//   readOrder(items, excluded, identifier) -> the startable items not excluded,
+//     by priority then sequence: the order their relations are read in
+//   isBlocked(relations, stateGroups) -> whether an open item blocks it
 //
 // Not covered, and why: "not an epic" in AC2 (see the report).
 var testing_1 = require("claude-code/testing");
@@ -188,4 +191,25 @@ var cand = function (seq, priority, unblocks) {
     (0, testing_1.expect)(args.prompt.startsWith('/rs-plan SPOTIME-42 — Export the planning')).toBe(true);
     (0, testing_1.expect)(args.prompt).toContain('Plain text of the ticket.');
     (0, testing_1.expect)(args.background.length).toBeGreaterThanOrEqual(80);
+});
+(0, testing_1.test)('lazy relations — readOrder keeps the startable items not excluded, by priority then sequence', function () {
+    var items = [
+        item(1),
+        item(2, { priority: 'low' }),
+        item(3, { priority: 'urgent' }),
+        item(4, { state: { group: 'started' } }),
+        item(5, { is_draft: true }),
+        item(6, { priority: 'high', state: { group: 'backlog' } }),
+        item(7, { priority: 'high' }),
+        item(8, { priority: 'urgent' }),
+        item(9, { priority: null }),
+    ];
+    var order = (0, next_1.readOrder)(items, new Set(['SPOTIME-8']), 'SPOTIME');
+    (0, testing_1.expect)(order.map(function (i) { return i.sequence_id; })).toEqual([3, 6, 7, 2, 1, 9]);
+});
+(0, testing_1.test)('lazy relations — isBlocked is true while one blocker is open, false once all are done or cancelled', function () {
+    (0, testing_1.expect)((0, next_1.isBlocked)(free, GROUPS)).toBe(false);
+    (0, testing_1.expect)((0, next_1.isBlocked)({ blocking: [rel(2, 's-unstarted')], blocked_by: [] }, GROUPS)).toBe(false);
+    (0, testing_1.expect)((0, next_1.isBlocked)({ blocking: [], blocked_by: [rel(4, 's-done'), rel(5, 's-cancel')] }, GROUPS)).toBe(false);
+    (0, testing_1.expect)((0, next_1.isBlocked)({ blocking: [], blocked_by: [rel(4, 's-done'), rel(1, 's-backlog')] }, GROUPS)).toBe(true);
 });

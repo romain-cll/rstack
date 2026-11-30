@@ -63,6 +63,8 @@ var tickets = { plugin: 'rstack', key: 'tickets' };
 var polledAt = { plugin: 'rstack', key: 'polledAt' };
 var main = { plugin: 'rstack', key: 'main' };
 var nextKey = { plugin: 'rstack', key: 'next' };
+// Why `À lancer` is empty, shown in its place.
+var statusKey = { plugin: 'rstack', key: 'nextStatus' };
 // Per branch: the last `gh` or `glab` answer and when it was asked. A PR read MERGED or
 // CLOSED is final: it is not asked again.
 var prs = new Map();
@@ -164,7 +166,9 @@ function poll($) {
                     return [4 /*yield*/, $.state.set(polledAt, collectedAt)];
                 case 15:
                     _l.sent();
-                    return [4 /*yield*/, pollPlane($, porcelain, listed, sessions).catch(function () { return undefined; })];
+                    return [4 /*yield*/, pollPlane($, porcelain, listed, sessions).catch(function (error) {
+                            return $.state.set(statusKey, "Plane : erreur du pilot (".concat(String(error), ")"));
+                        })];
                 case 16:
                     _l.sent();
                     return [2 /*return*/];
@@ -249,103 +253,129 @@ function publishNext($) {
 // is: what was read stays cached, the rest is asked again at the next poll.
 function pollPlane($, porcelain, listed, sessions) {
     return __awaiter(this, void 0, void 0, function () {
-        var paths, config, now, _a, _b, _c, _d, list, relations, _i, _e, item, kept, fresh;
-        var _f, _g, _h;
-        return __generator(this, function (_j) {
-            switch (_j.label) {
+        var paths, config, stop, now, _a, _b, _c, _d, list, excluded, read, relations, free, _i, _e, item, kept, fresh, relationError;
+        var _f, _g, _h, _j, _k, _l, _m;
+        return __generator(this, function (_o) {
+            switch (_o.label) {
                 case 0:
                     paths = (0, tickets_1.worktreePaths)(porcelain);
                     return [4 /*yield*/, (0, collect_1.readPlaneConfig)($, (_f = paths[0]) !== null && _f !== void 0 ? _f : '')];
                 case 1:
-                    config = _j.sent();
-                    if (!!config) return [3 /*break*/, 3];
+                    config = _o.sent();
+                    if (!!config) return [3 /*break*/, 4];
                     known = undefined;
                     return [4 /*yield*/, $.state.set(nextKey, [])];
                 case 2:
-                    _j.sent();
-                    return [2 /*return*/];
+                    _o.sent();
+                    return [4 /*yield*/, $.state.set(statusKey, "Plane : pas de plane.project dans ".concat((_g = paths[0]) !== null && _g !== void 0 ? _g : '?', "/.rstack/pilot.json"))];
                 case 3:
+                    _o.sent();
+                    return [2 /*return*/];
+                case 4:
                     if (planeBusy)
                         return [2 /*return*/];
                     planeBusy = true;
-                    _j.label = 4;
-                case 4:
-                    _j.trys.push([4, , 20, 21]);
-                    return [4 /*yield*/, $.clock.now()];
+                    stop = function (why) { return $.state.set(statusKey, "Plane : ".concat(why)); };
+                    _o.label = 5;
                 case 5:
-                    now = _j.sent();
-                    if (!((_g = plane.project) !== null && _g !== void 0)) return [3 /*break*/, 6];
-                    _a = _g;
-                    return [3 /*break*/, 8];
+                    _o.trys.push([5, , 28, 29]);
+                    return [4 /*yield*/, $.clock.now()];
                 case 6:
+                    now = _o.sent();
+                    (0, collect_1.takePlaneError)();
+                    if (!((_h = plane.project) !== null && _h !== void 0)) return [3 /*break*/, 7];
+                    _a = _h;
+                    return [3 /*break*/, 9];
+                case 7:
                     _b = plane;
                     return [4 /*yield*/, (0, collect_1.readProject)($, config.project)];
-                case 7:
-                    _a = (_b.project = _j.sent());
-                    _j.label = 8;
                 case 8:
-                    _a;
-                    if (plane.project === undefined)
-                        return [2 /*return*/];
-                    if (!((_h = plane.states) !== null && _h !== void 0)) return [3 /*break*/, 9];
-                    _c = _h;
-                    return [3 /*break*/, 11];
+                    _a = (_b.project = _o.sent());
+                    _o.label = 9;
                 case 9:
+                    _a;
+                    if (!(plane.project === undefined)) return [3 /*break*/, 11];
+                    return [4 /*yield*/, stop((_j = (0, collect_1.takePlaneError)()) !== null && _j !== void 0 ? _j : "projet ".concat(config.project, " introuvable"))];
+                case 10: return [2 /*return*/, _o.sent()];
+                case 11:
+                    if (!((_k = plane.states) !== null && _k !== void 0)) return [3 /*break*/, 12];
+                    _c = _k;
+                    return [3 /*break*/, 14];
+                case 12:
                     _d = plane;
                     return [4 /*yield*/, (0, collect_1.readStates)($, plane.project)];
-                case 10:
-                    _c = (_d.states = _j.sent());
-                    _j.label = 11;
-                case 11:
-                    _c;
-                    if (plane.states === undefined)
-                        return [2 /*return*/];
-                    if (!(!plane.items || now - plane.items.at >= ITEMS_MS)) return [3 /*break*/, 13];
-                    return [4 /*yield*/, (0, collect_1.readWorkItems)($, plane.project)];
-                case 12:
-                    list = _j.sent();
-                    if (list === undefined)
-                        return [2 /*return*/];
-                    plane.items = { at: now, list: list };
-                    _j.label = 13;
                 case 13:
-                    relations = {};
-                    _i = 0, _e = plane.items.list;
-                    _j.label = 14;
+                    _c = (_d.states = _o.sent());
+                    _o.label = 14;
                 case 14:
-                    if (!(_i < _e.length)) return [3 /*break*/, 18];
-                    item = _e[_i];
-                    kept = plane.relations.get(item.id);
-                    if (!(!kept || now - kept.at >= RELATIONS_MS)) return [3 /*break*/, 16];
-                    return [4 /*yield*/, (0, collect_1.readRelations)($, plane.project, item.id)];
-                case 15:
-                    fresh = _j.sent();
-                    if (fresh === undefined)
-                        return [2 /*return*/];
-                    kept = { at: now, relations: fresh };
-                    plane.relations.set(item.id, kept);
-                    _j.label = 16;
+                    _c;
+                    if (!(plane.states === undefined)) return [3 /*break*/, 16];
+                    return [4 /*yield*/, stop((_l = (0, collect_1.takePlaneError)()) !== null && _l !== void 0 ? _l : 'états illisibles')];
+                case 15: return [2 /*return*/, _o.sent()];
                 case 16:
-                    relations[item.id] = kept.relations;
-                    _j.label = 17;
+                    if (!(!plane.items || now - plane.items.at >= ITEMS_MS)) return [3 /*break*/, 20];
+                    return [4 /*yield*/, (0, collect_1.readWorkItems)($, plane.project)];
                 case 17:
+                    list = _o.sent();
+                    if (!(list === undefined)) return [3 /*break*/, 19];
+                    return [4 /*yield*/, stop((_m = (0, collect_1.takePlaneError)()) !== null && _m !== void 0 ? _m : 'tickets illisibles')];
+                case 18: return [2 /*return*/, _o.sent()];
+                case 19:
+                    plane.items = { at: now, list: list };
+                    _o.label = 20;
+                case 20:
+                    excluded = (0, next_1.excludedIds)(listed, paths, sessions, launched);
+                    read = [];
+                    relations = {};
+                    free = 0;
+                    _i = 0, _e = (0, next_1.readOrder)(plane.items.list, excluded, config.project);
+                    _o.label = 21;
+                case 21:
+                    if (!(_i < _e.length)) return [3 /*break*/, 25];
+                    item = _e[_i];
+                    if (free > next_1.LIMIT)
+                        return [3 /*break*/, 25];
+                    kept = plane.relations.get(item.id);
+                    if (!(!kept || now - kept.at >= RELATIONS_MS)) return [3 /*break*/, 23];
+                    return [4 /*yield*/, (0, collect_1.readRelations)($, plane.project, item.id)];
+                case 22:
+                    fresh = _o.sent();
+                    if (fresh !== undefined) {
+                        kept = { at: now, relations: fresh };
+                        plane.relations.set(item.id, kept);
+                    }
+                    _o.label = 23;
+                case 23:
+                    if (!kept)
+                        return [3 /*break*/, 25];
+                    read.push(item);
+                    relations[item.id] = kept.relations;
+                    if (!(0, next_1.isBlocked)(kept.relations, plane.states))
+                        free += 1;
+                    _o.label = 24;
+                case 24:
                     _i++;
-                    return [3 /*break*/, 14];
-                case 18:
+                    return [3 /*break*/, 21];
+                case 25:
                     known = {
-                        pool: (0, next_1.candidates)(plane.items.list, relations, plane.states, config.project),
+                        pool: (0, next_1.candidates)(read, relations, plane.states, config.project),
                         tickets: listed,
                         paths: paths,
                         sessions: sessions,
                     };
+                    relationError = (0, collect_1.takePlaneError)();
+                    return [4 /*yield*/, $.state.set(statusKey, "Plane : ".concat(plane.items.list.length, " tickets ouverts, ").concat(read.length, " lus, ").concat(free, " libres") +
+                            (relationError ? " \u2014 ".concat(relationError) : ''))];
+                case 26:
+                    _o.sent();
                     return [4 /*yield*/, publishNext($)];
-                case 19:
-                    _j.sent();
-                    return [3 /*break*/, 21];
-                case 20:
+                case 27:
+                    _o.sent();
+                    return [3 /*break*/, 29];
+                case 28:
                     planeBusy = false;
                     return [7 /*endfinally*/];
-                case 21: return [2 /*return*/];
+                case 29: return [2 /*return*/];
             }
         });
     });
@@ -424,7 +454,11 @@ function startPolling($, id) {
                     }
                 });
             }); };
-            timer = $.clock.every(POLL_MS, function () { return void tick().catch(function () { return undefined; }); });
+            timer = $.clock.every(POLL_MS, function () {
+                return void tick().catch(function (error) {
+                    return $.state.set(statusKey, "Pilot : le poll a \u00E9chou\u00E9 (".concat(String(error), ")")).catch(function () { return undefined; });
+                });
+            });
             void tick().catch(function () { return undefined; });
             return [2 /*return*/];
         });
@@ -568,7 +602,7 @@ var register = function (on) {
         });
     }); });
     on('ui.render', { component: 'Pane', requestId: PANE }, function ($, e) { return __awaiter(void 0, void 0, void 0, function () {
-        var _a, Box, Text, Button, Link, _b, rows, upNext, folder, collected, now, grouped, count, first, openable, nameOf, idOf, card, tile, line, hotkey;
+        var _a, Box, Text, Button, Link, _b, rows, upNext, kept, status, folder, collected, now, grouped, count, first, openable, nameOf, idOf, card, tile, line, hotkey;
         var _c, _d, _e, _f;
         return __generator(this, function (_g) {
             switch (_g.label) {
@@ -583,14 +617,18 @@ var register = function (on) {
                     return [4 /*yield*/, $.state.get(nextKey)];
                 case 2:
                     upNext = ((_c = (_g.sent()).value) !== null && _c !== void 0 ? _c : []).filter(function (row) { return Array.isArray(row === null || row === void 0 ? void 0 : row.unblocks); });
-                    return [4 /*yield*/, $.state.get(main)];
+                    return [4 /*yield*/, $.state.get(statusKey)];
                 case 3:
+                    kept = (_g.sent()).value;
+                    status = typeof kept === 'string' ? kept : 'Plane : pas encore lu';
+                    return [4 /*yield*/, $.state.get(main)];
+                case 4:
                     folder = (_g.sent()).value;
                     return [4 /*yield*/, $.state.get(polledAt)];
-                case 4:
+                case 5:
                     collected = (_g.sent()).value;
                     return [4 /*yield*/, $.clock.now()];
-                case 5:
+                case 6:
                     now = _g.sent();
                     grouped = (0, tickets_1.sections)(rows);
                     count = (0, tickets_1.counters)(rows);
@@ -747,6 +785,14 @@ var register = function (on) {
                   plan · rouge · vert · review · ship
                 </Text>)}
             </Box>); })}
+        {upNext.length === 0 && (<Box flexDirection="column" gap={1}>
+            <Text size="caption" dimColor>
+              {SECTION_TITLES.next}
+            </Text>
+            <Text size="caption" dimColor>
+              {status}
+            </Text>
+          </Box>)}
         {upNext.length > 0 && (<Box flexDirection="column" gap={1}>
             <Text size="caption" dimColor>
               {SECTION_TITLES.next}
