@@ -7,20 +7,20 @@
 # coverage.py, cargo llvm-cov…).
 #
 # - A changed line with a count of 0 in every report: not run.
-# - A changed file that no report has, under the project folder of a report (the
-#   parent of its folder) and with an extension that report covers: loaded by no
-#   test (a migration or a module file may be one, the tester says so). `.d.ts`
-#   files hold types only: never listed.
-# - Lines with no count (blank, comment, type) and other file types: ignored.
+# - The reports decide which files count: a file no report has is left out. The
+#   project's coverage config lists its logic files (jest `collectCoverageFrom`,
+#   vitest `coverage.include`…), so that one no test loads still appears, with
+#   zero counts, and keeps out what only renders (components) or holds no code.
+# - Lines with no count (blank, comment, type) are ignored.
 # - Excluded files (the red files) are left out: they are the tests.
 #
 # A relative source path of a report resolves against the parent of the report's
 # folder (`<app>/coverage/lcov.info` → `<app>/`), then its folder, then the repo
 # root: the first that exists.
 #
-# Prints `path:line` or `path:first-last` per stretch of lines no test runs, and
-# `path — loaded by no test`, repo-relative. Exit 0: nothing to print. Exit 1:
-# lines or files listed. Exit 2: bad usage, a missing report or a bad base.
+# Prints `path:line` or `path:first-last` per stretch of lines no test runs,
+# repo-relative. Exit 0: nothing to print. Exit 1: lines listed. Exit 2: bad
+# usage, a missing report or a bad base.
 
 set -u
 
@@ -43,9 +43,10 @@ git rev-parse --verify --quiet "$BASE^{commit}" >/dev/null || { echo "unknown ba
 TMP=$(mktemp -d) || exit 2
 trap 'rm -rf "$TMP"' EXIT
 
-# 1. Counts: "<repo path>\t<line>\t<count>" from every report.
+# 1. Counts: "<report>\t<source path>\t<line>\t<count>" from every report.
 : >"$TMP/sources"
 : >"$TMP/da"
+: >"$TMP/dirs"
 i=0
 for lcov in "${LCOVS[@]}"; do
   [ -f "$lcov" ] || { echo "report not found: $lcov" >&2; exit 2; }
@@ -55,11 +56,7 @@ for lcov in "${LCOVS[@]}"; do
     /^SF:/ { sf = substr($0, 4) }
     /^DA:/ { split(substr($0, 4), a, ","); print idx, sf, a[1], a[2] }
   ' "$lcov" >>"$TMP/da"
-  echo "$i	$dir" >>"$TMP/dirs"
-  # The project folder of the report, repo-relative: "." for the repo root.
-  project=$(dirname "$dir")
-  if [[ $project == "$ROOT" || $project != "$ROOT"/* ]]; then echo "$i	." >>"$TMP/projects"
-  else echo "$i	${project#"$ROOT"/}" >>"$TMP/projects"; fi
+  printf '%s\t%s\n' "$i" "$dir" >>"$TMP/dirs"
   i=$((i + 1))
 done
 
@@ -95,13 +92,9 @@ printf '%s\n' "${EXCLUDED[@]+"${EXCLUDED[@]}"}" >"$TMP/excluded"
 # 3. Join and report.
 awk -F'\t' '
   FILENAME == ARGV[1] { if ($0 != "") excluded[$0] = 1; next }
-  FILENAME == ARGV[2] { project[$1] = $2; next }
-  FILENAME == ARGV[3] { if ($3 != "") repo[$1 SUBSEP $2] = $3; next }
-  FILENAME == ARGV[4] {
+  FILENAME == ARGV[2] { if ($3 != "") repo[$1 SUBSEP $2] = $3; next }
+  FILENAME == ARGV[3] {
     f = repo[$1 SUBSEP $2]; if (f == "") next
-    known[f] = 1
-    n = split(f, parts, "/"); base = parts[n]
-    if (base ~ /\./) { ext = base; sub(/^.*\./, "", ext); exts[project[$1] SUBSEP ext] = 1 }
     key = f SUBSEP $3
     if (!(key in count) || $4 + 0 > count[key]) count[key] = $4 + 0
     next
@@ -115,16 +108,6 @@ awk -F'\t' '
   END {
     for (k = 1; k <= files; k++) {
       f = name[k]
-      if (!(f in known)) {
-        n = split(f, parts, "/"); base = parts[n]
-        if (base !~ /\./ || base ~ /\.d\.ts$/) continue
-        ext = base; sub(/^.*\./, "", ext)
-        for (k2 in exts) {
-          split(k2, pe, SUBSEP)
-          if (pe[2] == ext && (pe[1] == "." || index(f, pe[1] "/") == 1)) { print f " — loaded by no test"; printed = 1; break }
-        }
-        continue
-      }
       first = 0; last = 0
       for (j = 1; j <= nlines[f]; j++) {
         l = lines[f, j]
@@ -140,4 +123,4 @@ awk -F'\t' '
     exit printed ? 1 : 0
   }
   function out(f, a, b) { printed = 1; print (a == b) ? f ":" a : f ":" a "-" b }
-' "$TMP/excluded" "$TMP/projects" "$TMP/map" "$TMP/da" "$TMP/changed"
+' "$TMP/excluded" "$TMP/map" "$TMP/da" "$TMP/changed"

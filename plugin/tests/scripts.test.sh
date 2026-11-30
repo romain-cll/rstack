@@ -78,7 +78,7 @@ check "criteria-map: missing spec" 2 "spec not found: $TMP/none.md" \
 # --- diff-coverage.sh --------------------------------------------------------
 
 REPO=$TMP/repo
-mkdir -p "$REPO/app/src" "$REPO/app/coverage" "$REPO/lib"
+mkdir -p "$REPO/app/src" "$REPO/app/coverage"
 cd "$REPO" || exit 1
 git init -q
 git config user.name test
@@ -88,12 +88,12 @@ git add -A
 git commit -qm base
 BASE=$(git rev-parse HEAD)
 
-# old.ts: lines 2-7 changed; new.ts and a never loaded file added; a doc added.
+# old.ts: lines 2-7 changed; new.ts added; a component, a migration and a doc
+# added, which the report's config leaves out.
 printf 'a\nB\nC\nD\nE\nF\nG\nh\n' >app/src/old.ts
 printf 'one\ntwo\nthree\n' >app/src/new.ts
 printf 'x\n' >app/src/migration.ts
-printf 'x\n' >lib/helper.ts
-printf 'type T = 1\n' >app/src/types.d.ts
+printf 'export const Card = () => null\n' >app/src/Card.tsx
 printf '# doc\n' >app/README.md
 printf 'test\n' >app/src/old.test.ts
 git add -A
@@ -122,36 +122,21 @@ DA:1,0
 end_of_record
 EOF
 
-# lib/helper.ts is outside app/, the report's project: another app, not measured.
-check "diff-coverage: changed lines no test runs, loaded by no test in the report's project" 1 \
-"app/src/migration.ts — loaded by no test
-app/src/new.ts:2
+check "diff-coverage: changed lines no test runs; files the report leaves out ignored" 1 \
+"app/src/new.ts:2
 app/src/old.ts:4-6" \
   bash "$SCRIPTS/diff-coverage.sh" "$BASE" app/coverage/lcov.info -- app/src/old.test.ts
 
-cat >"$TMP/only-new.info" <<'EOF'
-SF:app/src/new.ts
-DA:1,1
-end_of_record
-EOF
-check "diff-coverage: a file loaded by no test is enough to fail, never a .d.ts" 1 \
-"app/src/migration.ts — loaded by no test" \
-  bash "$SCRIPTS/diff-coverage.sh" "$BASE" "$TMP/only-new.info" -- app/src/old.ts app/src/old.test.ts lib/helper.ts
-
-# A second report, absolute paths, runs old.ts 4 and 6 and loads lib/helper.ts:
-# a line is covered when any report runs it.
+# A second report, absolute paths, runs old.ts 4 and 6: a line is covered when
+# any report runs it.
 cat >"$TMP/other.info" <<EOF
 SF:$REPO/app/src/old.ts
 DA:4,3
 DA:6,1
 end_of_record
-SF:$REPO/lib/helper.ts
-DA:1,1
-end_of_record
 EOF
 check "diff-coverage: counts merged across reports" 1 \
-"app/src/migration.ts — loaded by no test
-app/src/new.ts:2" \
+"app/src/new.ts:2" \
   bash "$SCRIPTS/diff-coverage.sh" "$BASE" app/coverage/lcov.info "$TMP/other.info" -- app/src/old.test.ts
 
 # A covered line between two uncovered ones splits the stretch.
@@ -164,12 +149,9 @@ DA:6,0
 end_of_record
 EOF
 check "diff-coverage: a run line splits the stretch, repo-relative path" 1 \
-"app/src/migration.ts — loaded by no test
-app/src/new.ts — loaded by no test
-app/src/old.ts:2-3
-app/src/old.ts:6
-lib/helper.ts — loaded by no test" \
-  bash "$SCRIPTS/diff-coverage.sh" "$BASE" "$TMP/split.info" -- app/src/old.test.ts
+"app/src/old.ts:2-3
+app/src/old.ts:6" \
+  bash "$SCRIPTS/diff-coverage.sh" "$BASE" "$TMP/split.info"
 
 cat >"$TMP/all.info" <<'EOF'
 SF:app/src/old.ts
@@ -177,7 +159,7 @@ DA:2,1
 end_of_record
 EOF
 check "diff-coverage: nothing to report" 0 "" \
-  bash "$SCRIPTS/diff-coverage.sh" "$BASE" "$TMP/all.info" -- app/src/new.ts app/src/migration.ts lib/helper.ts app/src/old.test.ts
+  bash "$SCRIPTS/diff-coverage.sh" "$BASE" "$TMP/all.info" -- app/src/new.ts
 
 check "diff-coverage: unknown base" 2 "unknown base: nope" \
   bash "$SCRIPTS/diff-coverage.sh" nope app/coverage/lcov.info
