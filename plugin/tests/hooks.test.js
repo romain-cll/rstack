@@ -1616,3 +1616,148 @@ for (var _z = 0, PLANE_FAILURES_1 = PLANE_FAILURES; _z < PLANE_FAILURES_1.length
         }
     });
 }); });
+(0, testing_1.test)('lazy relations — the relations are read by priority, only until 6 free items are found, and rank the 5 rows', function ($, on) { return __awaiter(void 0, void 0, void 0, function () {
+    var items, w, read;
+    return __generator(this, function (_a) {
+        switch (_a.label) {
+            case 0:
+                items = Array.from({ length: 20 }, function (_, i) { return planeItem(i + 1); });
+                items[14] = planeItem(15, { priority: 'urgent' });
+                items[11] = planeItem(12, { priority: 'high' });
+                return [4 /*yield*/, planeWorld(on, __assign(__assign({}, CONFIGURED), { items: items }))];
+            case 1:
+                w = _a.sent();
+                w.plane.relations = {
+                    w15: { blocking: [], blocked_by: [{ id: 'w3', sequence_id: 3, project_id: 'proj-1', state_id: 's-unstarted' }] },
+                    w3: { blocking: [{ id: 'w15', sequence_id: 15, project_id: 'proj-1', state_id: 's-unstarted' }], blocked_by: [] },
+                };
+                return [4 /*yield*/, loadPilot($, w)];
+            case 2:
+                _a.sent();
+                read = w.listed(PLANE_RELATIONS).map(function (e) { return e.workitem_id; });
+                (0, testing_1.expect)(read).toEqual(['w15', 'w12', 'w1', 'w2', 'w3', 'w4', 'w5']);
+                (0, testing_1.expect)(w.nextIds()).toEqual(['SPOTIME-12', 'SPOTIME-3', 'SPOTIME-1', 'SPOTIME-2', 'SPOTIME-4']);
+                return [2 /*return*/];
+        }
+    });
+}); });
+(0, testing_1.test)('lazy relations — a relations read failing on the first poll: the items read before it are listed, the rest comes at the next poll', function ($, on) { return __awaiter(void 0, void 0, void 0, function () {
+    var w;
+    return __generator(this, function (_a) {
+        switch (_a.label) {
+            case 0: return [4 /*yield*/, planeWorld(on, __assign(__assign({}, CONFIGURED), { items: SIX }))];
+            case 1:
+                w = _a.sent();
+                w.plane.fail = function (e) {
+                    return e.tool === PLANE_RELATIONS && e.workitem_id === 'w3'
+                        ? { result: 'error', text: 'rate limited', isError: true }
+                        : undefined;
+                };
+                return [4 /*yield*/, loadPilot($, w)];
+            case 2:
+                _a.sent();
+                (0, testing_1.expect)(w.nextIds()).toEqual(['SPOTIME-1', 'SPOTIME-2']);
+                w.plane.fail = function () { return undefined; };
+                return [4 /*yield*/, w.clock.advance(10000)];
+            case 3:
+                _a.sent();
+                (0, testing_1.expect)(w.nextIds()).toEqual(['SPOTIME-1', 'SPOTIME-2', 'SPOTIME-3', 'SPOTIME-4', 'SPOTIME-5']);
+                return [2 /*return*/];
+        }
+    });
+}); });
+(0, testing_1.test)('lazy relations — an item already at work costs no relations read', function ($, on) { return __awaiter(void 0, void 0, void 0, function () {
+    var w;
+    return __generator(this, function (_a) {
+        switch (_a.label) {
+            case 0: return [4 /*yield*/, planeWorld(on, __assign(__assign({}, CONFIGURED), { items: SIX }))];
+            case 1:
+                w = _a.sent();
+                w.app.sessions = JSON.stringify([
+                    { sessionId: 's9', cwd: '/elsewhere', title: 'SPOTIME-1 — Ticket 1', isArchived: false },
+                ]);
+                return [4 /*yield*/, loadPilot($, w)];
+            case 2:
+                _a.sent();
+                (0, testing_1.expect)(w.related('w1')).toHaveLength(0);
+                (0, testing_1.expect)(w.nextIds()).toEqual(['SPOTIME-2', 'SPOTIME-3', 'SPOTIME-4', 'SPOTIME-5', 'SPOTIME-6']);
+                return [2 /*return*/];
+        }
+    });
+}); });
+(0, testing_1.test)('next status — no pilot.json: rstack.nextStatus names the file it looked for', function ($, on) { return __awaiter(void 0, void 0, void 0, function () {
+    var w;
+    return __generator(this, function (_a) {
+        switch (_a.label) {
+            case 0: return [4 /*yield*/, planeWorld(on, { files: {}, dirs: ["".concat(MAIN, "/.rstack")] })];
+            case 1:
+                w = _a.sent();
+                return [4 /*yield*/, loadPilot($, w)];
+            case 2:
+                _a.sent();
+                (0, testing_1.expect)(w.state.get('nextStatus')).toContain("".concat(MAIN, "/.rstack/pilot.json"));
+                return [2 /*return*/];
+        }
+    });
+}); });
+(0, testing_1.test)('next status — the project read denied: rstack.nextStatus holds the tool and the reason, and clears once Plane answers', function ($, on) { return __awaiter(void 0, void 0, void 0, function () {
+    var w;
+    return __generator(this, function (_a) {
+        switch (_a.label) {
+            case 0: return [4 /*yield*/, planeWorld(on, __assign(__assign({}, CONFIGURED), { items: SIX }))];
+            case 1:
+                w = _a.sent();
+                w.plane.fail = function (e) { return (e.tool === PLANE_PROJECT ? { deny: 'Not allowed from a pane' } : undefined); };
+                return [4 /*yield*/, loadPilot($, w)];
+            case 2:
+                _a.sent();
+                (0, testing_1.expect)(w.nextRows()).toEqual([]);
+                (0, testing_1.expect)(w.state.get('nextStatus')).toContain('project list');
+                (0, testing_1.expect)(w.state.get('nextStatus')).toContain('Not allowed from a pane');
+                w.plane.fail = function () { return undefined; };
+                return [4 /*yield*/, w.clock.advance(10000)];
+            case 3:
+                _a.sent();
+                (0, testing_1.expect)(w.nextIds()).toHaveLength(5);
+                (0, testing_1.expect)(w.state.get('nextStatus')).not.toContain('Not allowed');
+                return [2 /*return*/];
+        }
+    });
+}); });
+(0, testing_1.test)('next status — the project is not in Plane: rstack.nextStatus says so', function ($, on) { return __awaiter(void 0, void 0, void 0, function () {
+    var w;
+    var _a;
+    return __generator(this, function (_b) {
+        switch (_b.label) {
+            case 0: return [4 /*yield*/, planeWorld(on, {
+                    files: (_a = {}, _a["".concat(MAIN, "/.rstack/pilot.json")] = JSON.stringify({ plane: { project: 'NOPE' } }), _a),
+                })];
+            case 1:
+                w = _b.sent();
+                return [4 /*yield*/, loadPilot($, w)];
+            case 2:
+                _b.sent();
+                (0, testing_1.expect)(w.state.get('nextStatus')).toContain('NOPE introuvable');
+                return [2 /*return*/];
+        }
+    });
+}); });
+(0, testing_1.test)('next status — a work items read erroring: rstack.nextStatus holds the error text', function ($, on) { return __awaiter(void 0, void 0, void 0, function () {
+    var w;
+    return __generator(this, function (_a) {
+        switch (_a.label) {
+            case 0: return [4 /*yield*/, planeWorld(on, CONFIGURED)];
+            case 1:
+                w = _a.sent();
+                w.plane.fail = function (e) {
+                    return e.tool === PLANE_ITEMS ? { result: 'error', text: 'Invalid PQL', isError: true } : undefined;
+                };
+                return [4 /*yield*/, loadPilot($, w)];
+            case 2:
+                _a.sent();
+                (0, testing_1.expect)(w.state.get('nextStatus')).toContain('workitem list');
+                (0, testing_1.expect)(w.state.get('nextStatus')).toContain('Invalid PQL');
+                return [2 /*return*/];
+        }
+    });
+}); });

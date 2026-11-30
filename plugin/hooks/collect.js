@@ -55,6 +55,7 @@ exports.readSelf = readSelf;
 exports.readQuestions = readQuestions;
 exports.readPr = readPr;
 exports.readPlaneConfig = readPlaneConfig;
+exports.takePlaneError = takePlaneError;
 exports.readProject = readProject;
 exports.readStates = readStates;
 exports.readWorkItems = readWorkItems;
@@ -259,31 +260,46 @@ function readPlaneConfig($, main) {
         });
     });
 }
+// Why the last Plane read failed, for the pane to show: `<tool> list: <reason>`.
+var planeError;
+function takePlaneError() {
+    var error = planeError;
+    planeError = undefined;
+    return error;
+}
 // One Plane read, its JSON answer; undefined when denied, errored or unparsable.
 // Plane wraps a list answer in `result` (`{ result: { results, ... } }`) and
 // answers relations bare: the wrapper is taken off when there is one.
 function planeRead($, input) {
     return __awaiter(this, void 0, void 0, function () {
-        var answer, parsed, body, _a;
-        var _b;
+        var failed, answer, parsed, body, error_1;
+        var _a, _b;
         return __generator(this, function (_c) {
             switch (_c.label) {
                 case 0:
-                    _c.trys.push([0, 2, , 3]);
-                    return [4 /*yield*/, $.tool.call(__assign(__assign({}, input), { action: 'list' }))];
+                    failed = function (reason) {
+                        planeError = "".concat(String(input.tool).replace('mcp__plane__', ''), " list: ").concat(reason.slice(0, 200));
+                        return undefined;
+                    };
+                    _c.label = 1;
                 case 1:
+                    _c.trys.push([1, 3, , 4]);
+                    return [4 /*yield*/, $.tool.call(__assign(__assign({}, input), { action: 'list' }))];
+                case 2:
                     answer = _c.sent();
-                    if (answer.deny !== undefined || answer.isError === true)
-                        return [2 /*return*/, undefined];
+                    if (answer.deny !== undefined)
+                        return [2 /*return*/, failed("refus\u00E9 (".concat(answer.deny, ")"))];
+                    if (answer.isError === true)
+                        return [2 /*return*/, failed("erreur (".concat((_a = answer.text) !== null && _a !== void 0 ? _a : 'sans détail', ")"))];
                     parsed = JSON.parse((_b = answer.text) !== null && _b !== void 0 ? _b : '');
                     body = parsed && typeof parsed.result === 'object' && parsed.result !== null
                         ? parsed.result
                         : parsed;
-                    return [2 /*return*/, body && typeof body === 'object' ? body : undefined];
-                case 2:
-                    _a = _c.sent();
-                    return [2 /*return*/, undefined];
-                case 3: return [2 /*return*/];
+                    return [2 /*return*/, body && typeof body === 'object' ? body : failed("r\u00E9ponse inattendue (".concat(answer.text, ")"))];
+                case 3:
+                    error_1 = _c.sent();
+                    return [2 /*return*/, failed("illisible (".concat(String(error_1), ")"))];
+                case 4: return [2 /*return*/];
             }
         });
     });
@@ -300,8 +316,12 @@ function planePages($, input) {
                 case 1: return [4 /*yield*/, planeRead($, cursor ? __assign(__assign({}, input), { cursor: cursor }) : input)];
                 case 2:
                     page = _a.sent();
-                    if (!page || !Array.isArray(page.results))
+                    if (!page)
                         return [2 /*return*/, undefined];
+                    if (!Array.isArray(page.results)) {
+                        planeError = "".concat(String(input.tool).replace('mcp__plane__', ''), " list: pas de results (").concat(JSON.stringify(page).slice(0, 200), ")");
+                        return [2 /*return*/, undefined];
+                    }
                     results.push.apply(results, page.results);
                     cursor = page.next_page_results === true ? page.next_cursor : undefined;
                     _a.label = 3;

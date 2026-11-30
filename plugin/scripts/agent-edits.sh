@@ -19,7 +19,7 @@ case "$AGENT" in
     MESSAGE="the reviewer doesn't fix, it only writes to its memory. Put the problem under \"Blocking\"."
     REAL=$(canonical_path "$HOOK_FILE") || deny "$MESSAGE"
     case "$REAL" in
-      */.claude/agent-memory-local/rs-reviewer/*) exit 0 ;;
+      */.claude/agent-memory-local/rstack-rs-reviewer/*) exit 0 ;;
     esac
     deny "$MESSAGE"
     ;;
