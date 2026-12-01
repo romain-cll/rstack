@@ -39,7 +39,7 @@ exports.planSummary = planSummary;
 exports.counters = counters;
 exports.planFacts = planFacts;
 exports.segments = segments;
-var REVIEW_CAP = 3;
+var REVIEW_CAP = 10;
 function worktreePaths(porcelain) {
     return porcelain
         .split('\n')
