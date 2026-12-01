@@ -28,7 +28,7 @@ Output: the red tests and the implementation committed on the feature's branch, 
 
 - Messages: the project's convention if its instructions set one, else the ones below.
 - Every commit takes all the working tree's changes (`git add -A`): the workspace holds only this feature. A secret or a build artefact shows up in `git status` → don't commit it, stop.
-- Only tests and code go in: the spec, its review history and the reviewer's memory stay out of git (section 1).
+- Only tests and code go in: the spec and its review history stay out of git (section 1).
 - Local only: never push.
 
 `<default>` is the default branch: `git symbolic-ref --short refs/remotes/origin/HEAD`, without `origin/`.
@@ -52,7 +52,6 @@ Read the project instructions (test, lint and typecheck commands, Definition of 
 **Every start: keep git out.**
 
 - `git check-ignore -q .rstack/features/<slug>.md` succeeds. `.rstack/.gitignore` missing → create it containing `*`, check again. Still failing → `.rstack/` is tracked → stop: untracking it (`git rm -r --cached .rstack`, then a commit) is the user's call.
-- `.claude/agent-memory-local/`, the reviewer's memory, is a line of `$(git rev-parse --git-path info/exclude)`. Missing → append it.
 
 **From `ready`.**
 
@@ -177,10 +176,11 @@ Write every status change in the spec as it happens. The spec is never committed
 
             Spec: .rstack/features/<slug>.md
             Rework the tests of this feature after review: <files>. The code is there. Don't commit.
+            Each item names the test that will catch it again: write that test. One for a bug fails on the code there.
             <the [tests] items, verbatim>
 
         Check its report and the tree as in 2.2 and 2.3, except that reworked tests may pass. Commit `test(<slug>): rework the tests, review round <n>`, write `red: <its short sha>` in the spec, and record the replaced sha under the current `## Fix <n>` of the history, as in section 1. A reworked test fails → set `status: red`.
-     2. `[code]` items, or reworked tests that fail → send them verbatim to the same dev, with the new red commit and tests if they changed (`SendMessage` to `dev`; no dev in this run, as after a resume → launch `rs-dev` named `dev` with the 3.1 prompt plus the items). Read its report as in 3.2, check the red files as in 3.3, commit `fix(<slug>): address review round <n>`, set `status: green`.
+     2. `[code]` items, or reworked tests that fail → send them verbatim to the same dev, with `Each item names its check: add that lint rule or type first, see it report the problem, then fix the code.`, and the new red commit and tests if they changed (`SendMessage` to `dev`; no dev in this run, as after a resume → launch `rs-dev` named `dev` with the 3.1 prompt plus the items). Read its report as in 3.2, check the red files as in 3.3, commit `fix(<slug>): address review round <n>`, set `status: green`.
      3. Back to 4.1.
 
 ## 5. Stop
