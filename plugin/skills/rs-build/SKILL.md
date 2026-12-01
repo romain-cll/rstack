@@ -74,7 +74,7 @@ Write every status change in the spec as it happens. The spec is never committed
 
 ## 2. Red
 
-**No acceptance criterion** — a pure UI ticket, with no logic to state (`/rs-plan`, Definition of Ready): nothing to make fail, so no red phase. Don't launch `rs-tester`, there's nothing to stop on. In the spec, write `status: red` and `red:` the short sha of `git merge-base origin/<default> HEAD` — the branch point, so the feature has no test file — then go to 3. Green. The dev and the reviewer get `tests: none` (3.1, 4.2).
+**No acceptance criterion** — nothing the project's test rules want tested (`/rs-plan`, Definition of Ready): nothing to make fail, so no red phase. Don't launch `rs-tester`, there's nothing to stop on. In the spec, write `status: red` and `red:` the short sha of `git merge-base origin/<default> HEAD` — the branch point, so the feature has no test file — then go to 3. Green. The dev and the reviewer get `tests: none` (3.1, 4.2).
 
 1. Launch `rs-tester`:
 
@@ -84,7 +84,7 @@ Write every status change in the spec as it happens. The spec is never committed
    Tests of this feature already on the branch (a resumed build): add `Rework the existing tests of this feature: <files>. Code may already exist for some criteria.`
 
    The review history's last section is a `## Stop` (section 5) → add `The last build stopped on these items: <its items, verbatim>`, so that the rework knows what to fix.
-2. Its report has untestable criteria, or a broken existing suite → stop. A criterion reported as rendering, not logic, stops the build the same way: it's the spec to fix, by moving it to the scope. The existing suite is the base check: no TDD on a red base. Broken, it means the workspace isn't ready (dependencies, environment: the harness's setup), the default branch is broken, or the tester's support or config files broke it.
+2. Its report has untestable criteria, or a broken existing suite → stop. A criterion reported as excluded by the project's test rules stops the build the same way: it's the spec to fix, by moving it to the scope. The existing suite is the base check: no TDD on a red base. Broken, it means the workspace isn't ready (dependencies, environment: the harness's setup), the default branch is broken, or the tester's support or config files broke it.
 3. Check, don't trust:
    - `git status` and the diff: read what changed, not the paths. Only tests changed (test files, their support and config, and the test part of a file shared with code). Any production code → stop.
    - Run the report's command: the tests written or changed in this phase fail. All green → stop: they test nothing new. On a rework, a changed test the branch's code already satisfies may pass: list it in the final report.
@@ -100,7 +100,7 @@ Write every status change in the spec as it happens. The spec is never committed
        Test command: <command>
        Make these tests pass, following the technical plan. The red files are frozen: the shared ones too, for their test part.
 
-   No criterion (section 2) → `tests: none: the spec has no criterion, don't write any` and, instead of the last line, `Implement the technical plan. Check the UI you build in the running application: nothing else does.`
+   No criterion (section 2) → `tests: none: the spec has no criterion, don't write any` and, instead of the last line, `Implement the technical plan. Check what you build in the running application: no test does.`
 
    The spec has a `## Ship failures` section (a resume after `/rs-ship`) → add `Also fix these failures, found by /rs-ship after a rebase: <the section, verbatim>`.
 
@@ -204,7 +204,7 @@ A stop at 4.4, on the reviewer's blocking items (an `[upstream]` item, fixes tha
 
 ```markdown
 **<Title>** — reviewed, <branch>
-- **Tests:** <n> tests, AC1–ACn · red <sha>   (no criterion → "no test, UI only")
+- **Tests:** <n> tests, AC1–ACn · red <sha>   (no criterion → "no test, no criterion")
 - **Review:** OK after <n> fix round(s)
 - **Outside:** the notes flagged [outside spec], one sub-bullet each: behaviour the spec doesn't describe   (none → drop the line)
 - **Note:** the other review notes, one sub-bullet each   (or "nothing")
