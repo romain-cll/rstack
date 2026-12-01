@@ -1,6 +1,6 @@
 ---
 name: rs-build
-description: Build a ready spec without the user, in the current workspace — failing tests (rs-tester), implementation (rs-dev), rebase on the default branch, review (rs-reviewer), with fix rounds capped across runs — then /rs-ship on an OK review. Only a stop comes back to the user; a stop on the review's blocking items asks, in the chat, whether to look at them first or ship anyway. Use when the user invokes /rs-build or asks to build a feature whose spec is ready in .rstack/features/.
+description: Build a ready spec without the user, in the current workspace — failing tests (rs-tester), implementation (rs-dev), rebase on the default branch, review (rs-reviewer), looping on fix rounds alone while they converge — then /rs-ship on an OK review. Only a stop comes back to the user: a decision only they can make, or fixes that don't converge; a stop on the review's blocking items asks, in the chat, whether to look at them first or ship anyway. Use when the user invokes /rs-build or asks to build a feature whose spec is ready in .rstack/features/.
 argument-hint: "<slug>"
 ---
 
@@ -137,7 +137,7 @@ Write every status change in the spec as it happens. The spec is never committed
 - on a stop (section 5): `## Stop — <YYYY-MM-DD> — <red|green|review>`, with the report's Items verbatim;
 - on a decision of the user (section 7): `## Decision — <YYYY-MM-DD>`, with the decisions verbatim.
 
-**Fix rounds** are the history's `## Fix` sections since its last `## Decision`: the count holds across runs. Every fix round counts, whether the failures come from the dev's own report, the rebase or the reviewer, and whether the tester, the dev or both fix them. Cap: 3, unless the project instructions set another. A fix round once the cap is reached → stop instead.
+**Fix rounds** are the history's `## Fix` sections since its last `## Decision`: the count holds across runs. Every fix round counts, whether the failures come from the dev's own report, the rebase or the reviewer, and whether the tester, the dev or both fix them. A blocking item the dev or the tester can fix is never the user's: the build loops on it alone, round after round, and stops only on a decision (an `[upstream]` item) or on fixes that don't converge (4.4). Cap: 10, a safety bound on cost only, unless the project instructions set another. A fix round once the cap is reached → stop instead.
 
 1. **Up to date.** The review sees the branch on today's default branch, not the one the build started from.
    1. `git fetch origin`. The branch was never pushed (`git ls-remote --heads origin <branch>` is empty) → `git rebase origin/<default>`. Already pushed → `git merge --no-edit origin/<default>` instead: never rewrite what was pushed, never force-push.
@@ -169,6 +169,7 @@ Write every status change in the spec as it happens. The spec is never committed
 3. Append the round to the history, with `HEAD` as the commit reviewed.
    OK → write `## Review notes` at the end of the spec ("Nothing" if none; an earlier section is replaced): the Worth noting items of every round in the history, verbatim, those flagged `[outside spec]` first. `/rs-ship` puts them in the pull request. Set `status: reviewed`. Go to section 6.
 4. KO:
+   - an item that isn't the feature's — it fails the same on the default branch, or on files the branch doesn't change and the plan doesn't name (an ignored folder, a tool's config) → never a stop, never a fix round: drop it from the round's blocking items and add it to the spec's `## Review notes` (created if missing), prefixed `To decide, outside the feature:`. `/rs-ship` puts it in the pull request. Nothing blocking left → as OK;
    - an `[upstream]` item → stop;
    - the fixes don't converge → stop: an item marked `(back from round <k>)`, or, the round before being KO too (since the last `## Decision`), no fewer blocking items than it had;
    - the cap reached → stop;

@@ -10,7 +10,7 @@ import type {
 
 export type { Pr, Question, Review, State, Ticket }
 
-const REVIEW_CAP = 3
+const REVIEW_CAP = 10
 
 export function worktreePaths(porcelain: string): string[] {
   return porcelain

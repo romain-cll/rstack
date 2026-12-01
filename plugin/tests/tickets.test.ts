@@ -418,11 +418,11 @@ test('AC3 — a review history gives its rounds, last verdict, fixes and the cap
     rounds: 3,
     verdict: 'OK',
     fixes: 2,
-    cap: 3,
+    cap: 10,
   })
   expect(
     parseReview('## Round 1 — KO — 2e88aea\n## Fix 1 — x\n'),
-  ).toMatchObject({ rounds: 1, verdict: 'KO', fixes: 1, cap: 3 })
+  ).toMatchObject({ rounds: 1, verdict: 'KO', fixes: 1, cap: 10 })
 })
 
 test('AC3 — no review file gives no review', () => {

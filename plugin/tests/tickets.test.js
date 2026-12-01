@@ -382,9 +382,9 @@ var session = function (o) { return (__assign({ title: 't', isArchived: false, i
         rounds: 3,
         verdict: 'OK',
         fixes: 2,
-        cap: 3,
+        cap: 10,
     });
-    (0, testing_1.expect)((0, tickets_1.parseReview)('## Round 1 — KO — 2e88aea\n## Fix 1 — x\n')).toMatchObject({ rounds: 1, verdict: 'KO', fixes: 1, cap: 3 });
+    (0, testing_1.expect)((0, tickets_1.parseReview)('## Round 1 — KO — 2e88aea\n## Fix 1 — x\n')).toMatchObject({ rounds: 1, verdict: 'KO', fixes: 1, cap: 10 });
 });
 (0, testing_1.test)('AC3 — no review file gives no review', function () {
     (0, testing_1.expect)((0, tickets_1.parseReview)(undefined)).toBeUndefined();
