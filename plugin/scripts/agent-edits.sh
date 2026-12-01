@@ -2,8 +2,8 @@
 # PreToolUse hook on Edit and Write, for rstack's agents. A plugin agent can't carry
 # its own hooks or permissionMode, so this hook, declared by the plugin, does both
 # from the agent_type of the call:
-# - rs-reviewer only writes to its memory. Anything else is refused: git can't see
-#   what the reviewer would write to the ignored .rstack/ files or outside the repo.
+# - rs-reviewer writes nothing. Every write is refused: git can't see what the
+#   reviewer would write to the ignored .rstack/ files or outside the repo.
 # - rs-tester and rs-dev edit the workspace without a prompt, as acceptEdits would:
 #   inside the repo of the session, never under .git/. Elsewhere, the usual prompt.
 # Any other agent, or the main session: no decision, the usual permissions apply.
@@ -16,12 +16,7 @@ AGENT=${AGENT##*:} # rstack:rs-dev → rs-dev
 
 case "$AGENT" in
   rs-reviewer)
-    MESSAGE="the reviewer doesn't fix, it only writes to its memory. Put the problem under \"Blocking\"."
-    REAL=$(canonical_path "$HOOK_FILE") || deny "$MESSAGE"
-    case "$REAL" in
-      */.claude/agent-memory-local/rstack-rs-reviewer/*) exit 0 ;;
-    esac
-    deny "$MESSAGE"
+    deny "the reviewer doesn't fix and writes nothing. Put the problem under \"Blocking\", with the check that would have caught it."
     ;;
   rs-tester | rs-dev)
     REAL=$(canonical_path "$HOOK_FILE") || exit 0

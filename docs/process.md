@@ -52,7 +52,7 @@ Two decisions, no more: the spec and its plan (your ok starts the build), and th
 | architect | inside `/rs-plan` | single pass, works with you, nothing to isolate |
 | tester | agent `rs-tester` | writes tests from the criteria without seeing an implementation; writes test files only; the build checks it with git |
 | dev | agent `rs-dev` | after each run, the build compares the red files with git; a changed test comes back as a fix round |
-| reviewer | agent `rs-reviewer` | fresh eyes that didn't write the code; a write guard limits its Edit and Write to its memory; runs the checks from the project instructions, and the build checks with git that it changed nothing |
+| reviewer | agent `rs-reviewer` | fresh eyes that didn't write the code; a write guard refuses all its Edit and Write; runs the checks from the project instructions, and the build checks with git that it changed nothing; each blocking item names the check that would have caught it |
 
 ## Language
 
@@ -104,13 +104,13 @@ The review history, `<slug>.review.md`, is written by `/rs-build` and read by `r
 
 **Where diagnoses live.** In `.rstack/diagnoses/` of the clone's main checkout (the first worktree of `git worktree list`), not in the workspace: a diagnosis often outlives the feature that follows it, leads to several, or to none. Every workspace of the clone reads it there, and it stays out of git like the rest of `.rstack/`: it stays on your machine, a teammate doesn't see it, and deleting the clone, or a `git clean -x` in the main checkout, deletes it. The team's trace is the pull request: the causes a feature fixes go in it through the spec.
 
-The reviewer's memory stays out of git too: `rs-reviewer` keeps it in `.claude/agent-memory-local/rstack-rs-reviewer/`, which `/rs-build` adds to `.git/info/exclude` (local to the clone, never committed). Like the spec, it lives in the workspace.
+**Every finding becomes a check.** The reviewer keeps no memory: a problem worth remembering is worth a check in the repository, where every agent runs into it. Each blocking item names the deterministic check that would have caught it — a lint rule for a pattern that can come back, a type for a state that shouldn't exist, a test for a behaviour — and the fix round adds that check first, sees it fail, then fixes. The check ships in the feature's pull request. A problem no check can catch goes back to you, as an upstream item.
 
 ## Host
 
 Claude Code only, through its plugin system: rstack relies on its subagents, hooks and mods. No other host is planned.
 
-The agents are plugin agents, and Claude Code ignores the `hooks` and `permissionMode` of an agent shipped in a plugin. The plugin's own `PreToolUse` hook on Edit and Write (`plugin/scripts/agent-edits.sh`) does that work from the call's `agent_type`: it limits `rs-reviewer` to its memory, and lets `rs-tester` and `rs-dev` edit the repository without a prompt, as `acceptEdits` would, never under `.git/`.
+The agents are plugin agents, and Claude Code ignores the `hooks` and `permissionMode` of an agent shipped in a plugin. The plugin's own `PreToolUse` hook on Edit and Write (`plugin/scripts/agent-edits.sh`) does that work from the call's `agent_type`: it refuses every write of `rs-reviewer`, and lets `rs-tester` and `rs-dev` edit the repository without a prompt, as `acceptEdits` would, never under `.git/`.
 
 ## Repository layout
 
