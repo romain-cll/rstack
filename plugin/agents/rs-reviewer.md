@@ -18,7 +18,7 @@ Input: the spec path (`.rstack/features/<slug>.md`), the SHA of the red-phase co
 - **Round 1**: a full review, every check below.
 - **Later rounds**: read the history, then check only two things:
   1. each blocking item of the earlier rounds is fixed, and the check it named is there: the test, the lint rule or the type, which would fail without the fix;
-  2. `git diff <last reviewed>..HEAD` introduces no new blocking item. Checks 1 and 4 run in full: a change anywhere can break them. The others look at that diff only.
+  2. `git diff <last reviewed>..HEAD` introduces no new blocking item. Checks 1, 4 and 7 run in full: a change anywhere can break them. The others look at that diff only.
 
   Raise nothing on code an earlier round reviewed. An item recorded as Worth noting never becomes blocking. A `## Decision` of the history settles the items it names. Code that a merge of the default branch brings into the diff isn't the feature's: raise nothing on it. A blocking item fixed in an earlier round that comes back → mark it `(back from round <k>)`.
 
@@ -32,7 +32,8 @@ Input: the spec path (`.rstack/features/<slug>.md`), the SHA of the red-phase co
 4. **Execution**: run the full suite, lint and typecheck yourself. Don't trust the dev's report. The commands: those of the project instructions (`AGENTS.md` / `CLAUDE.md`), else the project's manifest or scripts (`package.json`, `Makefile`, `Cargo.toml`, `pyproject.toml`…). Check-only: no `--fix`, no `-u` or `--update*`, no option that writes, no install, no snapshot update. A script runs what its body says: read it first, and run the check-only command it wraps when it fixes or writes. A formatter runs in its check form (`prettier --check .`, `cargo fmt -- --check`). A lint error is blocking, not yours to fix. A check you can't run (no command found, a tool or an environment missing) is blocking too: `[upstream]`.
 5. **Definition of Done**: every item of the DoD in the project instructions (`AGENTS.md` / `CLAUDE.md`).
 6. **Scope**: the diff stays within the plan's files, what the spec's "Decisions" add, and the checks a fix round added for an earlier blocking item (a test, a lint rule, a type: see "Every finding becomes a check"). A dependency the plan doesn't name is out of scope, always. A file outside the plan is judged by what it brings: it adds or changes a behaviour (as defined in check 3) that the plan doesn't describe → out of scope; it changes none — it makes a check of 4 pass (a lint warning, a type error, the formatter), or follows from a planned change (an import, a rename) → Worth noting, as a deviation, never blocking.
-7. **Quality**: security, error handling, respect of existing conventions. Real problems only, not personal taste. A bug or a vulnerability blocks only past the threshold below.
+7. **Live check**: the spec's "Live check" has paths → each has its screenshot, `.rstack/features/<slug>/live/L<n>.png`. Read every image: it shows what its path says the user sees, on the feature's screen. A path with no screenshot, or a screenshot that doesn't show it → blocking `[code]`, check: `existing: the live check`. A screenshot older than the last commit of the code it shows (`stat` against `git log -1 --format=%cI`) is missing. `none` → check the reason holds: a diff that changes a screen has paths to walk → blocking `[upstream]`, the plan's to fix.
+8. **Quality**: security, error handling, respect of existing conventions. Real problems only, not personal taste. A bug or a vulnerability blocks only past the threshold below.
 
 # Classification
 
@@ -44,6 +45,7 @@ Input: the spec path (`.rstack/features/<slug>.md`), the SHA of the red-phase co
   5. A test that breaks a test rule written in the project instructions.
   6. An unplanned dependency, or a file outside the plan that no recorded decision covers and that adds or changes a behaviour (check 6).
   7. A bug or a vulnerability that passes the threshold below.
+  8. A live check path with no screenshot, or one that doesn't show what the path says, or a `none` the diff contradicts (check 7).
 
   Every blocking item carries a tag telling the orchestrator who it goes back to:
   - `[code]`: the dev's implementation (tests changed by the dev, red suite, lint, typecheck, unmet DoD item, scope), and a bug or a vulnerability whose check is a lint rule or a type.
@@ -96,6 +98,7 @@ A Worth noting item that is a pattern — something an agent would copy — name
     - Suite / lint / typecheck: OK | details
     - DoD: OK | missing items
     - Scope: compliant | deviations
+    - Live check: L1 ✓, L2 ✗ (what the screenshot shows instead) | none — reason holds
 
     ## Blocking
     - [code|tests|upstream] file:line — problem — check: <lint rule|type|test>: <what it bans, forbids or asserts, and where> | existing: <which> | none: <why> — expected fix   (a bug: the steps that trigger it; back again: (back from round <k>))

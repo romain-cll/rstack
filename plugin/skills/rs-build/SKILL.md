@@ -100,7 +100,7 @@ Write every status change in the spec as it happens. The spec is never committed
        Test command: <command>
        Make these tests pass, following the technical plan. The red files are frozen: the shared ones too, for their test part.
 
-   No criterion (section 2) → `tests: none: the spec has no criterion, don't write any` and, instead of the last line, `Implement the technical plan. Check what you build in the running application: no test does.`
+   No criterion (section 2) → `tests: none: the spec has no criterion, don't write any` and, instead of the last line, `Implement the technical plan. Walk the spec's live check: no test checks what you build.`
 
    The spec has a `## Ship failures` section (a resume after `/rs-ship`) → add `Also fix these failures, found by /rs-ship after a rebase: <the section, verbatim>`.
 
@@ -111,7 +111,8 @@ Write every status change in the spec as it happens. The spec is never committed
      2. Launch `rs-tester` with the 4.4.1 prompt, `after review` replaced by `the dev can't make them pass: <the failures, verbatim>`.
      3. Check its report and the tree as in 2.2 and 2.3, except that reworked tests may pass. Commit `test(<slug>): rework the tests, <short reason>`, write `red: <its short sha>` in the spec, and record the replaced sha under that `## Fix <n>`, as in section 1. A reworked test fails → set `status: red`.
      4. Send the new red commit and its tests back to the same dev, as in 4.4.2. Read its report here again, check the red files as in 3.3, then go on where this report was read.
-   - Any other Blocker → stop.
+   - Any other Blocker → stop. A `live check:` Blocker included: the app can't be launched, signed in or reached as the project instructions say, and that's theirs to fix.
+   - The spec's Live check has paths, and the report doesn't mark each ✓ with its screenshot, or a file it names is missing (`ls .rstack/features/<slug>/live/`) → back to the same dev: `Walk every path of the live check and save its screenshot, or report a live check Blocker.` That's a fix round (section 4).
    - Targeted tests, full suite, lint or typecheck not green → send the failures back to the same dev. That's a fix round (section 4).
    - Ship failures: run their commands yourself (an unmet DoD item: check it). Still failing → back to the same dev, a fix round.
 3. **After every run of `rs-dev`** (here, 4.1.2, 4.1.4, 4.4.2, section 7), compare the red files with git, before any commit: `git diff --name-only <red>` and the untracked files (`git ls-files --others --exclude-standard`), ∩ the red files.
