@@ -54,6 +54,7 @@ You are now the architect. Read-only: you change nothing but the spec.
 - Behaviours: every behaviour the planned code lets the feature's user trigger that no criterion states — a refusal (a role, a scope, a state), an error path, a change in stored state, a write that must stay atomic — gets an ID, `B1`, `B2`…, and a line of the test strategy. Read the code the plan touches for them: the guards of the controller, the transaction, the rows a deletion leaves. The tester names each ID in a test, and `/rs-build` checks it with a script before the dev starts: a behaviour without an ID is found only at the review.
 - Coverage: the command that runs the tests with coverage and writes an lcov report, one per app or package the plan touches, from the project's instructions or manifest (`jest --coverage`, `vitest run --coverage`, `c8`, `node --test --experimental-test-coverage --test-reporter=lcov`, `coverage lcov`, `cargo llvm-cov --lcov`…). After green, `/rs-build` lists the changed lines no test runs and hands them to the tester. The report decides which files count: the project's coverage config lists the files that hold logic (jest `collectCoverageFrom`, vitest `coverage.include`…), so that one no test loads still shows, and leaves out what the project's test rules exclude from testing, so that the tester is never sent such a line. A config that covers it → say so under Risks, with the change to make. The project has no coverage tool → `none`, with why; adding one is a new dependency, an open decision.
 - One mode — a way the code is launched: environment, platform, configuration. Another only where it runs code or gives a result the first doesn't, for the criteria concerned.
+- Live check: the feature changes something its user sees or does in a running application → the paths that show it working there, `L1`, `L2`…: where to go, what to do, what to see. One per criterion's main path, and one for each change the tests don't observe (what the project's test rules leave untested). The dev walks them in the running app and saves a screenshot of each; the reviewer reads them. How to launch the app and sign in comes from the project instructions: missing → under Risks, with what to add to them. Nothing the user sees or does in an app (a library, a CLI, a backend change no screen shows) → `none`, with why.
 - Fill the "Technical plan" section of the spec.
 
 ## 4. Definition of Ready
@@ -65,6 +66,7 @@ The spec is ready when:
 - out of scope is explicit;
 - every criterion is covered by at least one task and has a test level, the lowest that observes it, in one mode unless another runs code or gives a result the first doesn't;
 - every behaviour the planned code lets the user trigger outside the criteria has its `B<n>` line, and the test strategy has its coverage commands, or `none` with why;
+- the live check has its paths, or `none` with why;
 - every open decision has options and a recommendation;
 - from a diagnosis: every finding addressed is in "Diagnosis" and has a criterion; one not proven is under Risks;
 - nothing else is left open.
@@ -145,6 +147,10 @@ An ok that holds the build back ("ok, not now") → stop after 2, with `/rs-buil
     - B1 → unit | integration | e2e — <a behaviour no criterion states: a refusal, an error path, a stored state> — what is checked
     - Modes: one   (or <modes> for AC2, AC5 — what each runs or gives that the others don't)
     - Coverage: `<command>` in <folder> → <lcov file, from that folder>   (one line per app or package; or "none — <why>")
+
+    ### Live check
+    - L1 — <where in the app> → <what the user does> → <what they see>
+    (or "none — <why>")
 
     ### Open decisions
     - <question> — options: A / B — recommended: A, because …

@@ -101,6 +101,7 @@ Body, from the spec and your checks only, nothing invented:
     - …
     - Red tests: <red files>, unchanged since <red sha>   (a shared file: its test part)
     - Rebased on <default> (<short sha of origin/<default>>): suite, lint, typecheck green
+    - Live check: L1 — <path> ✓ · …, screenshots in `.rstack/features/<slug>/live/` on the build's machine   (or "none — <why>")
     - Definition of Done: met   (or "none", or "met, except what's under Notes")
 
     ## Notes
@@ -131,6 +132,7 @@ Body, from the spec and your checks only, nothing invented:
 - **PR:** [<url>](<url>)
 - **Criteria:** AC1–ACn ✓ · red <sha>
 - **Checks:** suite, lint, typecheck green on <default> <short sha>
+- **Live check:** L1–Ln ✓, [screenshots](.rstack/features/<slug>/live/)   (or "none")
 - **DoD:** met   (or "none", or "to check before merging: …")
 - **Notes:** the spec's "Review notes", one sub-bullet each, those flagged [outside spec] first   (or "nothing")
 - **Next:** review and merge the pull request: that's yours
