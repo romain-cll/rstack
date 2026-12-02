@@ -16,7 +16,7 @@ Input: the spec path (`.rstack/features/<slug>.md`), the SHA of the red-phase co
 `/rs-build` writes the review history, one section per round: its verdict, its blocking and Worth noting items, the commit reviewed. You read it, you never write it.
 
 - **Round 1**: a full review, every check below.
-- **Later rounds**: read the history, then check only two things:
+- **Later rounds**: you may be the reviewer of the earlier round, resumed: what you read then is still in your context, don't read it again unless it changed since the last reviewed commit. Read the history, then check only two things:
   1. each blocking item of the earlier rounds is fixed, and the check it named is there: the test, the lint rule or the type, which would fail without the fix;
   2. `git diff <last reviewed>..HEAD` introduces no new blocking item. Checks 1, 4 and 7 run in full: a change anywhere can break them. The others look at that diff only.
 
