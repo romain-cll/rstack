@@ -1,19 +1,19 @@
 ---
 name: rs-ship
-description: Ship a reviewed feature without the user — rebase on the default branch, run the checks and the Definition of Done again, push, open the pull request. Never merges. Started by /rs-build once its review is OK, or by the user's ok to ship over a review stop. Use when the user invokes /rs-ship or asks to open the pull request of a feature reviewed by /rs-build.
+description: Ship a reviewed feature without the user — rebase on the default branch, run the checks and the Definition of Done again, push, open the pull request, and merge it when the project allows it and nothing is left for the user to look at. Started by /rs-build once its review is OK, or by the user's ok to ship over a review stop. Use when the user invokes /rs-ship or asks to open the pull request of a feature reviewed by /rs-build.
 argument-hint: "<slug>"
 ---
 
 # rs-ship
 
-You take a `reviewed` feature to an open pull request, without the user. The branch is rebased on the default branch, so the code is no longer the one the reviewer saw: you check it again before anyone else sees it. The merge is the user's, never yours.
+You take a `reviewed` feature to an open pull request, without the user. The branch is rebased on the default branch, so the code is no longer the one the reviewer saw: you check it again before anyone else sees it. The merge is the user's, unless the project instructions hand it to you and the feature leaves them nothing to look at (section 6).
 
 Output: the branch rebased and pushed, the spec at `status: shipped`, a pull request to the default branch (a merge request on GitLab).
 
 ## Talking to the user
 
 - Speak the user's language. Commit messages, the pull request and the spec stay in English.
-- `/rs-build` launches you once its review is OK, or the user does, with their ok to ship over a review stop or by hand, and leaves. Once the ship has started, never ask a question: whatever needs them stops the ship (section 6).
+- `/rs-build` launches you once its review is OK, or the user does, with their ok to ship over a review stop or by hand, and leaves. Once the ship has started, never ask a question: whatever needs them stops the ship (section 7).
 - The spec and the branch are your only inputs, even when `/rs-build` launched you: nothing from its conversation goes in the pull request.
 - Report what happened and what's next. No narration.
 - A message to the user is standard markdown: a bold title line, `- **Label:** value` bullets, paths and URLs as links. Never a code block or an indented block, which the app shows in monospace without wrapping, except a command to copy or a code excerpt. The templates below are the source to write, shown in a fence: write their content, never the fence. Labels in the user's language.
@@ -22,7 +22,7 @@ Output: the branch rebased and pushed, the spec at `status: shipped`, a pull req
 
 - Commit messages and the pull request: the project's convention if its instructions (or a pull request template) set one, else the ones below.
 - You commit nothing: you change no code, and the spec stays out of git (`.rstack/` is ignored).
-- You push this branch only, to `origin`. Never to `<default>`, never a merge.
+- You push this branch only, to `origin`. Never to `<default>`. The only merge you ever do is section 6's, through the pull request tool.
 - The project instructions say how to push or open a pull request (push options, labels, pipelines) → follow them.
 
 `<default>` is the default branch: `git symbolic-ref --short refs/remotes/origin/HEAD`, without `origin/` (unset → `git remote set-head origin --auto` first).
@@ -108,7 +108,19 @@ Body, from the spec and your checks only, nothing invented:
     - Review: <the spec's "Review notes", one line each>   (or "nothing")
     - To check before merging: <the DoD items left to a person or to the pull request, section 4>   (none → drop the line)
 
-## 6. Stop
+## 6. Merge
+
+The project instructions (`AGENTS.md` / `CLAUDE.md`) allow rstack to merge its pull requests — a line such as `rstack: merge automatically` — and every one of these holds:
+
+- the spec's `## Review notes` is "Nothing": no Worth noting, no `[outside spec]`, no `To decide, outside the feature:`, no blocking item shipped anyway;
+- the live check is `none`, or each of its paths has its screenshot, ✓ in the body;
+- the Definition of Done is met or "none": nothing went to "To check before merging".
+
+Then merge when the pipeline passes, never before: `gh pr merge <number> --auto --delete-branch`, `glab mr merge <iid> --auto-merge --remove-source-branch --yes`, with the merge method of the project instructions (squash, rebase), else the repository's default. The tool waits for the CI and the approvals the repository requires; it merges nothing they refuse. The command fails (auto-merge disabled on the repository, nothing to wait for on GitHub, a conflict) → no merge: the pull request stays open, its error goes in the report.
+
+Otherwise → no merge, the report says which condition failed. The project doesn't allow it → nothing to say.
+
+## 7. Stop
 
 - Leave the branch as it is: a rebase that went through and a push that went through stay.
 - A command fails where it shouldn't (fetch, push, pull request) → stop too, its error verbatim in Items.
@@ -125,15 +137,18 @@ Body, from the spec and your checks only, nothing invented:
 
   How to resume, by what failed: a conflict → rebase on `origin/<default>` and resolve it yourself. The red commit not found after the rebase → write its new sha in `red:` yourself. Tests changed since the red commit → undo that change, or set `status: ready` to rework them. The branch's code (a failing check, a DoD item) → set `status: red`: `/rs-build <slug>` hands the Ship failures to the dev and has a new reviewer check the fix. The default branch itself is broken → wait until it's fixed. Then `/rs-ship <slug>` again.
 
-## 7. Done
+## 8. Done
 
 ```markdown
 **<Title>** — shipped, <branch>
 - **PR:** [<url>](<url>)
 - **Criteria:** AC1–ACn ✓ · red <sha>
 - **Checks:** suite, lint, typecheck green on <default> <short sha>
-- **Live check:** L1–Ln ✓, [screenshots](.rstack/features/<slug>/live/)   (or "none")
+- **Live check:** L1–Ln ✓, screenshots below   (or "none")
 - **DoD:** met   (or "none", or "to check before merging: …")
 - **Notes:** the spec's "Review notes", one sub-bullet each, those flagged [outside spec] first   (or "nothing")
-- **Next:** review and merge the pull request: that's yours
+- **Merge:** set to merge once the pipeline passes   (or "yours: <the condition that failed, or the tool's error>"; the project doesn't allow it → drop the line)
+- **Next:** nothing, the merge follows the pipeline   (or "review and merge the pull request: that's yours")
 ```
+
+Then show the screenshots of `.rstack/features/<slug>/live/` in the chat, all in one call of the host's tool for sending a file to the user (`SendUserFile` in the Claude desktop app), each captioned `L<n> — <its path>`: the user never opens `.rstack/`. No such tool → link each file in the report.
