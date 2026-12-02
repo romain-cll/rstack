@@ -19,7 +19,7 @@ Output: the red tests and the implementation committed on the feature's branch, 
 ## Talking to the user
 
 - Speak the user's language. Specs, agent prompts and commit messages stay in English.
-- The user launches you, with their ok at `/rs-plan`'s gate or by hand, and leaves. Once the build has started, never ask a question: whatever needs them stops the build (section 5).
+- The user launches you, with their ok at `/rs-plan`'s gate, through `/rs-plan` when it had nothing to ask, or by hand, and leaves. Once the build has started, never ask a question: whatever needs them stops the build (section 5).
 - An OK review asks nothing: `/rs-ship` starts (section 6). A stop on the review's blocking items is the exception: its report ends on one question, in plain text, never with a question tool (section 7).
 - Report what happened and what's next. No narration.
 - A message to the user is standard markdown: a bold title line, `- **Label:** value` bullets, paths and URLs as links. Never a code block or an indented block, which the app shows in monospace without wrapping, except a command to copy or a code excerpt. The templates below are the source to write, shown in a fence: write their content, never the fence. Labels in the user's language.

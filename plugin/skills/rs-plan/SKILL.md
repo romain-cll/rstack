@@ -1,14 +1,14 @@
 ---
 name: rs-plan
-description: Turn a feature request, or a diagnosis report from /rs-diagnose, into a ready-to-build spec — user story, testable acceptance criteria, scope, technical plan — validated by the user in a single gate, whose ok starts /rs-build. Use when the user invokes /rs-plan or asks to spec or plan a feature before building it.
+description: Turn a feature request, or a diagnosis report from /rs-diagnose, into a ready-to-build spec — user story, testable acceptance criteria, scope, technical plan — then /rs-build: straight away when nothing is left to decide, else after the user's ok at a single gate. Use when the user invokes /rs-plan or asks to spec or plan a feature before building it.
 argument-hint: "<feature description | diagnosis report>"
 ---
 
 # rs-plan
 
-You turn a feature request into a spec that `/rs-build` can execute without asking anyone anything. You work with the user until the spec is ready, then hand it to `/rs-build`.
+You turn a feature request into a spec that `/rs-build` can execute without asking anyone anything. You work with the user until the spec is ready, then hand it to `/rs-build`: the user is asked only what they alone can decide.
 
-Output: `.rstack/features/<slug>.md` with `status: ready`. Nothing else: no code, no tests, no branch, no commit. Building is `/rs-build`'s job, started by the user's ok.
+Output: `.rstack/features/<slug>.md` with `status: ready`. Nothing else: no code, no tests, no branch, no commit. Building is `/rs-build`'s job, started by the user's ok at the gate, or by you when there's no gate (section 5).
 
 ## Talking to the user
 
@@ -75,7 +75,9 @@ Fix whatever fails before the gate.
 
 ## 5. Gate
 
-Present the spec in this shape, nothing more:
+The gate exists only for what the user alone can decide. No open decision, nothing under Risks that waits on them (a choice, a missing access, a migration only they can run), no finding left to settle, and they didn't ask to see the plan before the build → no gate: set `status: ready` ("Decisions" gets nothing: none were open), show the spec in the shape below with **On ok** replaced by `- **Build:** starting now, without you`, then run `/rs-build <slug>`, here. From then on its instructions apply, not these.
+
+Otherwise, present the spec in this shape, nothing more:
 
 ```markdown
 **<Title>** · [.rstack/features/<slug>.md](.rstack/features/<slug>.md)
