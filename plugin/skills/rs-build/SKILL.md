@@ -131,11 +131,14 @@ Write every status change in the spec as it happens. The spec is never committed
       <the reviewer's "Blocking", verbatim>
       ### Worth noting
       <the reviewer's "Worth noting", verbatim>
+      Tokens: reviewer <n>
 
-- at the start of each fix round: `## Fix <n> — <its source: review round <k>, the dev's report, the red files, the ship failures, the rebase, the user's decisions>`, with the failures verbatim when no review round holds them;
+- at the start of each fix round: `## Fix <n> — <its source: review round <k>, the dev's report, the red files, the ship failures, the rebase, the user's decisions>`, with the failures verbatim when no review round holds them; once the round ends, a line `Tokens: <agent> <n>, …`, one entry per agent run of the round (`tester`, `dev`);
 - when a rework of the tests replaces `red:` (2.4, 3.2, 4.4.1): a line `red: <the replaced sha>` (section 1), so that the frozen tests of every red commit stay known;
 - on a stop (section 5): `## Stop — <YYYY-MM-DD> — <red|green|review>`, with the report's Items verbatim;
 - on a decision of the user (section 7): `## Decision — <YYYY-MM-DD>`, with the decisions verbatim.
+
+**Tokens** are what an agent's result reports for that run (its total tokens; `?` when it reports none). They measure what each round costs, so that the loop can be tuned on facts.
 
 **Fix rounds** are the history's `## Fix` sections since its last `## Decision`: the count holds across runs. Every fix round counts, whether the failures come from the dev's own report, the rebase or the reviewer, and whether the tester, the dev or both fix them. A blocking item the dev or the tester can fix is never the user's: the build loops on it alone, round after round, and stops only on a decision (an `[upstream]` item) or on fixes that don't converge (4.4). Cap: 10, a safety bound on cost only, unless the project instructions set another. A fix round once the cap is reached → stop instead.
 
@@ -158,14 +161,15 @@ Write every status change in the spec as it happens. The spec is never committed
       5. Exit 1 after that round, or a round already in the history → the reviewer gets the output and the tester's answers of the last such round.
 2. Review, guarded: the reviewer's Bash is open, git says whether it changed anything.
    1. Before: record `HEAD`, the current branch (`git branch --show-current`) and a fingerprint of the spec and its history (`cksum` of both files, the history may not exist yet). The tree is clean (`git status --porcelain` empty). Anything → stop, without committing it: a test run or a tool left files git doesn't ignore, the report names them, the project's `.gitignore` is the fix.
-   2. Launch a new `rs-reviewer` each round, for fresh eyes:
+   2. Round 1: launch `rs-reviewer`, named so you can come back to it (`name: "reviewer"`); it didn't write the code, that's its fresh eyes. From round 2: the same prompt to the same reviewer (`SendMessage` to `reviewer`): it keeps what it already read, and a later round only checks the fixes. No reviewer in this run (a resume) → launch a new one, named `reviewer`. The prompt:
 
           Spec: .rstack/features/<slug>.md
           Red commit: <sha> — tests: <test-only red files>   (shared with code: <files>, when any)
           Round: <n>
 
+      The last green run of the full suite (4.1.4) was on the `HEAD` recorded in 4.2.1 → add `Full suite: green on <its short sha>, run by the build`, so that the reviewer doesn't run it again. Any commit since → leave it out.
       Add `Lines no test runs: <4.1.5's output, verbatim, or "none", or "not measured, <why>">` and, when the tester answered for them, `Tester's answers: <its section, verbatim>`. No criterion (section 2) → `tests: none: the spec has no criterion, the branch must change no test file`. From round 2, add `History: .rstack/features/<slug>.review.md — last reviewed: <its last round's commit, after 4.1.3>`. `<n>`: the history's rounds plus one.
-   3. After: spec or history fingerprint changed → stop: they are out of git, nothing restores them. Tree still clean, same `HEAD`, same branch → the round counts, go on. Otherwise the round is cancelled: not written to the history, not counted. Restore the workspace, resetting before switching so that local changes left by the reviewer can't make it fail: on `<branch>` → `git reset --hard <recorded HEAD>`; on another branch or a detached `HEAD` → `git switch --discard-changes <branch>` first (never reset another branch), then the reset; then `git clean -fd` (never `-x`: ignored files stay). A command failing → stop. Then launch a new `rs-reviewer` once, same prompt plus `The previous review of this round was cancelled: it changed <what: the files of git status, the HEAD or the branch it moved>. Change nothing.` A second cancelled round in a row → stop: the report names what each changed. Any stop in this step restores what it can first, and commits nothing of the cancelled reviewer's changes (section 5).
+   3. After: spec or history fingerprint changed → stop: they are out of git, nothing restores them. Tree still clean, same `HEAD`, same branch → the round counts, go on. Otherwise the round is cancelled: not written to the history, not counted. Restore the workspace, resetting before switching so that local changes left by the reviewer can't make it fail: on `<branch>` → `git reset --hard <recorded HEAD>`; on another branch or a detached `HEAD` → `git switch --discard-changes <branch>` first (never reset another branch), then the reset; then `git clean -fd` (never `-x`: ignored files stay). A command failing → stop. Then launch a new `rs-reviewer` once, named `reviewer` (it replaces the one that changed something), same prompt plus `The previous review of this round was cancelled: it changed <what: the files of git status, the HEAD or the branch it moved>. Change nothing.` A second cancelled round in a row → stop: the report names what each changed. Any stop in this step restores what it can first, and commits nothing of the cancelled reviewer's changes (section 5).
 3. Append the round to the history, with `HEAD` as the commit reviewed.
    OK → write `## Review notes` at the end of the spec ("Nothing" if none; an earlier section is replaced): the Worth noting items of every round in the history, verbatim, those flagged `[outside spec]` first. `/rs-ship` puts them in the pull request. Set `status: reviewed`. Go to section 6.
 4. KO:
@@ -209,7 +213,7 @@ A stop at 4.4, on the reviewer's blocking items (an `[upstream]` item, fixes tha
 ```markdown
 **<Title>** — reviewed, <branch>
 - **Tests:** <n> tests, AC1–ACn · red <sha>   (no criterion → "no test, no criterion")
-- **Review:** OK after <n> fix round(s)
+- **Review:** OK after <n> fix round(s) · <the sum of the history's `Tokens:` lines since its last `## Decision`> tokens across the review phase
 - **Outside:** the notes flagged [outside spec], one sub-bullet each: behaviour the spec doesn't describe   (none → drop the line)
 - **Note:** the other review notes, one sub-bullet each   (or "nothing")
 - **Next:** `/rs-ship`, now: it opens the pull request, and merges it only when the project allows it and nothing is left for you to look at
