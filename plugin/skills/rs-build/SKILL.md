@@ -131,11 +131,14 @@ Write every status change in the spec as it happens. The spec is never committed
       <the reviewer's "Blocking", verbatim>
       ### Worth noting
       <the reviewer's "Worth noting", verbatim>
+      Tokens: reviewer <n>
 
-- at the start of each fix round: `## Fix <n> — <its source: review round <k>, the dev's report, the red files, the ship failures, the rebase, the user's decisions>`, with the failures verbatim when no review round holds them;
+- at the start of each fix round: `## Fix <n> — <its source: review round <k>, the dev's report, the red files, the ship failures, the rebase, the user's decisions>`, with the failures verbatim when no review round holds them; once the round ends, a line `Tokens: <agent> <n>, …`, one entry per agent run of the round (`tester`, `dev`);
 - when a rework of the tests replaces `red:` (2.4, 3.2, 4.4.1): a line `red: <the replaced sha>` (section 1), so that the frozen tests of every red commit stay known;
 - on a stop (section 5): `## Stop — <YYYY-MM-DD> — <red|green|review>`, with the report's Items verbatim;
 - on a decision of the user (section 7): `## Decision — <YYYY-MM-DD>`, with the decisions verbatim.
+
+**Tokens** are what an agent's result reports for that run (its total tokens; `?` when it reports none). They measure what each round costs, so that the loop can be tuned on facts.
 
 **Fix rounds** are the history's `## Fix` sections since its last `## Decision`: the count holds across runs. Every fix round counts, whether the failures come from the dev's own report, the rebase or the reviewer, and whether the tester, the dev or both fix them. A blocking item the dev or the tester can fix is never the user's: the build loops on it alone, round after round, and stops only on a decision (an `[upstream]` item) or on fixes that don't converge (4.4). Cap: 10, a safety bound on cost only, unless the project instructions set another. A fix round once the cap is reached → stop instead.
 
@@ -209,7 +212,7 @@ A stop at 4.4, on the reviewer's blocking items (an `[upstream]` item, fixes tha
 ```markdown
 **<Title>** — reviewed, <branch>
 - **Tests:** <n> tests, AC1–ACn · red <sha>   (no criterion → "no test, no criterion")
-- **Review:** OK after <n> fix round(s)
+- **Review:** OK after <n> fix round(s) · <the sum of the history's `Tokens:` lines since its last `## Decision`> tokens across the review phase
 - **Outside:** the notes flagged [outside spec], one sub-bullet each: behaviour the spec doesn't describe   (none → drop the line)
 - **Note:** the other review notes, one sub-bullet each   (or "nothing")
 - **Next:** `/rs-ship`, now: it opens the pull request, and merges it only when the project allows it and nothing is left for you to look at
