@@ -23,7 +23,7 @@ The reviewer's write guard needs `jq`.
 | `/rs-diagnose` | finds the cause of a problem, or lays out the state of an area, before planning |
 | `/rs-plan` | turns a request into a spec you validate: story, acceptance criteria, technical plan |
 | `/rs-build` | builds it without you: failing tests, implementation, review, with capped fix rounds |
-| `/rs-ship` | rebases, runs the checks again, opens the pull request; the merge is yours |
+| `/rs-ship` | rebases, runs the checks again, opens the pull request; merges it when the project allows it and nothing is left to look at, else the merge is yours |
 | `/rs-explain` | turns an explanation into a visual |
 | agents | `rs-tester`, `rs-dev`, `rs-reviewer`, launched by `/rs-build` |
 | `/pilot` | a pane beside the chat that shows where every ticket stands and which one waits for you: [docs/pilot.md](docs/pilot.md) |

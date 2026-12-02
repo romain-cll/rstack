@@ -198,6 +198,8 @@ Write every status change in the spec as it happens. The spec is never committed
   - **Resume:** what to fix, then `/rs-build <slug>` here
   ```
 
+  Screenshots in `.rstack/features/<slug>/live/` → show the screenshots of `.rstack/features/<slug>/live/` in the chat, all in one call of the host's tool for sending a file to the user (`SendUserFile` in the Claude desktop app), each captioned `L<n> — <its path>`: the user never opens `.rstack/`. No such tool → link each file in the report.
+
   How to resume, by what gets fixed: criteria, the test strategy, or a test that's wrong, trivial or superfluous → set `status: ready`, the tests get reworked. Plan or design → set `status: red`, the dev reworks the code. Anything else → leave the status. Files a test run leaves that git doesn't ignore → add them to the project's `.gitignore`, then leave the status.
 
 A stop at 4.4, on the reviewer's blocking items (an `[upstream]` item, fixes that don't converge, the cap) → section 7 after the report. Any other stop ends here.
@@ -210,10 +212,10 @@ A stop at 4.4, on the reviewer's blocking items (an `[upstream]` item, fixes tha
 - **Review:** OK after <n> fix round(s)
 - **Outside:** the notes flagged [outside spec], one sub-bullet each: behaviour the spec doesn't describe   (none → drop the line)
 - **Note:** the other review notes, one sub-bullet each   (or "nothing")
-- **Next:** `/rs-ship`, now: it opens the pull request, the merge stays yours
+- **Next:** `/rs-ship`, now: it opens the pull request, and merges it only when the project allows it and nothing is left for you to look at
 ```
 
-Then run `/rs-ship <slug>`, here, without asking: it never merges. From then on its instructions apply, not these.
+Then run `/rs-ship <slug>`, here, without asking. From then on its instructions apply, not these.
 
 ## 7. Look first or ship anyway
 
