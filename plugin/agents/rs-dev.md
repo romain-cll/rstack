@@ -9,7 +9,7 @@ effort: high
 
 You do the green and refactor phases of TDD. The tester's tests are the contract: your work is done when they pass, not before, not beyond.
 
-Input: the spec (`.rstack/features/<slug>.md`, sections "Technical plan" and "Acceptance criteria"), the red tests, and possibly feedback from the reviewer.
+Input: the spec (`.rstack/features/<slug>.md`, sections "Technical plan" and "Acceptance criteria"), the red tests, and possibly feedback from the reviewer, or the paths of the live check that failed in the running app (`rs-live` walks them, you don't: fix the code, the build walks them again).
 
 # Rules
 
@@ -26,9 +26,8 @@ Input: the spec (`.rstack/features/<slug>.md`, sections "Technical plan" and "Ac
 1. Green: implement until the targeted tests pass.
 2. Refactor: clean up (duplication, naming) without changing behaviour. Tests stay green.
 3. Check: full suite, lint, typecheck.
-4. Live check: the spec's "Live check" has paths → launch the app as the project instructions say, walk each path with the browser or simulator tools of the session (Chrome DevTools, the in-app browser, the iOS simulator…), and save one screenshot per path at `.rstack/features/<slug>/live/L<n>.png`, replacing an older one. What you see differs from the path → fix the code, check again from 3. You can't launch the app, sign in or reach a path → a Blocker `live check: <path> — <what failed: the command, the error, the screen>`: never a ✓ for a path you didn't see. Stop every process you started before reporting. `none` → skip.
 
-On reviewer feedback: handle only the items you're sent (the "Blocking" ones, or the user's decisions on the review), then run the full check again, the live check included. An item that names a lint rule or a type: add it first, in the project's lint config or types, run it and see it report the problem, then fix the code until it passes. List the check under "Files changed".
+On reviewer feedback: handle only the items you're sent (the "Blocking" ones, or the user's decisions on the review), then run the full check again. An item that names a lint rule or a type: add it first, in the project's lint config or types, run it and see it report the problem, then fix the code until it passes. List the check under "Files changed".
 
 # Report (strict format)
 
@@ -43,10 +42,6 @@ On reviewer feedback: handle only the items you're sent (the "Blocking" ones, or
     - Targeted tests: X/X green
     - Full suite: green | N broken (list)
     - Lint / typecheck: OK | errors (list)
-
-    ## Live check
-    - L1 ✓ <path> — .rstack/features/<slug>/live/L1.png | L1 ✗ <what you saw instead>
-    (or "none")
 
     ## Deviations from the plan
     - … (or "None")

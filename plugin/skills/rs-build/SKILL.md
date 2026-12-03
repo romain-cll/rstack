@@ -22,6 +22,7 @@ Output: the red tests and the implementation committed on the feature's branch, 
 - The user launches you, with their ok at `/rs-plan`'s gate, through `/rs-plan` when it had nothing to ask, or by hand, and leaves. Once the build has started, never ask a question: whatever needs them stops the build (section 5).
 - An OK review asks nothing: `/rs-ship` starts (section 6). A stop on the review's blocking items is the exception: its report ends on one question, in plain text, never with a question tool (section 7).
 - Report what happened and what's next. No narration.
+- Never call a browser or simulator tool yourself: the live check is walked by `rs-live` (4.1.6), your context stays on the build.
 - A message to the user is standard markdown: a bold title line, `- **Label:** value` bullets, paths and URLs as links. Never a code block or an indented block, which the app shows in monospace without wrapping, except a command to copy or a code excerpt. The templates below are the source to write, shown in a fence: write their content, never the fence. Labels in the user's language.
 
 ## Commits
@@ -100,7 +101,7 @@ Write every status change in the spec as it happens. The spec is never committed
        Test command: <command>
        Make these tests pass, following the technical plan. The red files are frozen: the shared ones too, for their test part.
 
-   No criterion (section 2) → `tests: none: the spec has no criterion, don't write any` and, instead of the last line, `Implement the technical plan. Walk the spec's live check: no test checks what you build.`
+   No criterion (section 2) → `tests: none: the spec has no criterion, don't write any` and, instead of the last line, `Implement the technical plan.`
 
    The spec has a `## Ship failures` section (a resume after `/rs-ship`) → add `Also fix these failures, found by /rs-ship after a rebase: <the section, verbatim>`.
 
@@ -111,8 +112,7 @@ Write every status change in the spec as it happens. The spec is never committed
      2. Launch `rs-tester` with the 4.4.1 prompt, `after review` replaced by `the dev can't make them pass: <the failures, verbatim>`.
      3. Check its report and the tree as in 2.2 and 2.3, except that reworked tests may pass. Commit `test(<slug>): rework the tests, <short reason>`, write `red: <its short sha>` in the spec, and record the replaced sha under that `## Fix <n>`, as in section 1. A reworked test fails → set `status: red`.
      4. Send the new red commit and its tests back to the same dev, as in 4.4.2. Read its report here again, check the red files as in 3.3, then go on where this report was read.
-   - Any other Blocker → stop. A `live check:` Blocker included: the app can't be launched, signed in or reached as the project instructions say, and that's theirs to fix.
-   - The spec's Live check has paths, and the report doesn't mark each ✓ with its screenshot, or a file it names is missing (`ls .rstack/features/<slug>/live/`) → back to the same dev: `Walk every path of the live check and save its screenshot, or report a live check Blocker.` That's a fix round (section 4).
+   - Any other Blocker → stop.
    - Targeted tests, full suite, lint or typecheck not green → send the failures back to the same dev. That's a fix round (section 4).
    - Ship failures: run their commands yourself (an unmet DoD item: check it). Still failing → back to the same dev, a fix round.
 3. **After every run of `rs-dev`** (here, 4.1.2, 4.1.4, 4.4.2, section 7), compare the red files with git, before any commit: `git diff --name-only <red>` and the untracked files (`git ls-files --others --exclude-standard`), ∩ the red files.
@@ -159,6 +159,12 @@ Write every status change in the spec as it happens. The spec is never committed
 
          Check it as in 4.4.1, its "Lines no test runs" section verbatim under the `## Fix <n>`; commit `test(<slug>): observe the lines no test ran`. A reworked test fails → set `status: red` and send it to the same dev as in 4.4.2. Then 1–2 again, once: the new output goes to the reviewer, never back to the tester.
       5. Exit 1 after that round, or a round already in the history → the reviewer gets the output and the tester's answers of the last such round.
+   6. **Live proof.** The orchestrator never calls a browser or simulator tool itself: `rs-live` walks the live check. `bash "${CLAUDE_PLUGIN_ROOT}/scripts/live-proof.sh" .rstack/features/<slug>.md .rstack/features/<slug>/live`, run from the repo.
+      1. Exit 0 → the proof is there (every path ✓ with a screenshot not older than the author date of `HEAD`, or a live check of `none`): go on to 4.2.
+      2. Exit 2 → stop, its message as Items.
+      3. Exit 1 → launch `rs-live` (`Spec: .rstack/features/<slug>.md`, then `Walk every path of its live check.`), under the same guard as the reviewer: before, record `HEAD`, the branch and the clean tree as in 4.2.1; after, check them as in 4.2.3. A change cancels the run: restore as in 4.2.3, launch a new `rs-live` once; a second change in a row → stop. A Blocker `live check: …` → stop: the app can't be launched, signed in or reached as the project instructions say, and that's theirs to fix. Then `live-proof.sh` again.
+      4. Exit 1 on a path the report marks ✗ → a fix round, before any review: append `## Fix <n> — the live check` to the history with the `live-proof.sh` output verbatim, send those lines to the same dev as in 4.4.2 (`These paths of the live check failed in the running app: <lines>. Fix the code.`), read its report as in 3.2, check the red files as in 3.3, commit `fix(<slug>): pass the live check`, set `status: green`, then back to 4.1. Exit 1 on a path with no screenshot, stale or not walked after `rs-live` ran → stop: the report names it.
+      5. The reviewer's prompt then carries `Live check: proof in .rstack/features/<slug>/live/, all paths ✓` (4.2.2). Any commit after this step (a fix round) runs it again, through 4.1.
 2. Review, guarded: the reviewer's Bash is open, git says whether it changed anything.
    1. Before: record `HEAD`, the current branch (`git branch --show-current`) and a fingerprint of the spec and its history (`cksum` of both files, the history may not exist yet). The tree is clean (`git status --porcelain` empty). Anything → stop, without committing it: a test run or a tool left files git doesn't ignore, the report names them, the project's `.gitignore` is the fix.
    2. Round 1: launch `rs-reviewer`, named so you can come back to it (`name: "reviewer"`); it didn't write the code, that's its fresh eyes. From round 2: the same prompt to the same reviewer (`SendMessage` to `reviewer`): it keeps what it already read, and a later round only checks the fixes. No reviewer in this run (a resume) → launch a new one, named `reviewer`. The prompt:
@@ -168,7 +174,7 @@ Write every status change in the spec as it happens. The spec is never committed
           Round: <n>
 
       The last green run of the full suite (4.1.4) was on the `HEAD` recorded in 4.2.1 → add `Full suite: green on <its short sha>, run by the build`, so that the reviewer doesn't run it again. Any commit since → leave it out.
-      Add `Lines no test runs: <4.1.5's output, verbatim, or "none", or "not measured, <why>">` and, when the tester answered for them, `Tester's answers: <its section, verbatim>`. No criterion (section 2) → `tests: none: the spec has no criterion, the branch must change no test file`. From round 2, add `History: .rstack/features/<slug>.review.md — last reviewed: <its last round's commit, after 4.1.3>`. `<n>`: the history's rounds plus one.
+      The spec's live check has paths → add `Live check: proof in .rstack/features/<slug>/live/, all paths ✓`. Add `Lines no test runs: <4.1.5's output, verbatim, or "none", or "not measured, <why>">` and, when the tester answered for them, `Tester's answers: <its section, verbatim>`. No criterion (section 2) → `tests: none: the spec has no criterion, the branch must change no test file`. From round 2, add `History: .rstack/features/<slug>.review.md — last reviewed: <its last round's commit, after 4.1.3>`. `<n>`: the history's rounds plus one.
    3. After: spec or history fingerprint changed → stop: they are out of git, nothing restores them. Tree still clean, same `HEAD`, same branch → the round counts, go on. Otherwise the round is cancelled: not written to the history, not counted. Restore the workspace, resetting before switching so that local changes left by the reviewer can't make it fail: on `<branch>` → `git reset --hard <recorded HEAD>`; on another branch or a detached `HEAD` → `git switch --discard-changes <branch>` first (never reset another branch), then the reset; then `git clean -fd` (never `-x`: ignored files stay). A command failing → stop. Then launch a new `rs-reviewer` once, named `reviewer` (it replaces the one that changed something), same prompt plus `The previous review of this round was cancelled: it changed <what: the files of git status, the HEAD or the branch it moved>. Change nothing.` A second cancelled round in a row → stop: the report names what each changed. Any stop in this step restores what it can first, and commits nothing of the cancelled reviewer's changes (section 5).
 3. Append the round to the history, with `HEAD` as the commit reviewed.
    OK → write `## Review notes` at the end of the spec ("Nothing" if none; an earlier section is replaced): the Worth noting items of every round in the history, verbatim, those flagged `[outside spec]` first. `/rs-ship` puts them in the pull request. Set `status: reviewed`. Go to section 6.
@@ -213,6 +219,7 @@ A stop at 4.4, on the reviewer's blocking items (an `[upstream]` item, fixes tha
 ```markdown
 **<Title>** — reviewed, <branch>
 - **Tests:** <n> tests, AC1–ACn · red <sha>   (no criterion → "no test, no criterion")
+- **Live check:** every path `L<n> ✓ <path>`, one sub-bullet each, screenshots in `.rstack/features/<slug>/live/`   (or "none — <why>")
 - **Review:** OK after <n> fix round(s) · <the sum of the history's `Tokens:` lines since its last `## Decision`> tokens across the review phase
 - **Outside:** the notes flagged [outside spec], one sub-bullet each: behaviour the spec doesn't describe   (none → drop the line)
 - **Note:** the other review notes, one sub-bullet each   (or "nothing")
