@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Tests of plugin/scripts/criteria-map.sh and plugin/scripts/diff-coverage.sh.
+# Tests of plugin/scripts/criteria-map.sh, diff-coverage.sh, live-proof.sh and of the
+# rs-live case of agent-edits.sh.
 # Run from anywhere: bash plugin/tests/scripts.test.sh. Exit 1 on any failure.
 
 set -u
@@ -165,5 +166,117 @@ check "diff-coverage: unknown base" 2 "unknown base: nope" \
   bash "$SCRIPTS/diff-coverage.sh" nope app/coverage/lcov.info
 check "diff-coverage: missing report" 2 "report not found: none.info" \
   bash "$SCRIPTS/diff-coverage.sh" "$BASE" none.info
+
+# --- live-proof.sh -----------------------------------------------------------
+
+# check_match <name> <expected exit> <regex the output must match> <command...>
+check_match() {
+  local name=$1 code=$2 regex=$3 output actual
+  shift 3
+  output=$("$@" 2>&1)
+  actual=$?
+  if [ "$actual" != "$code" ] || ! grep -Eq -- "$regex" <<<"$output"; then
+    FAILED=1
+    printf 'FAIL %s\n  exit: %s (expected %s)\n  output:\n%s\n  expected to match: %s\n' "$name" "$actual" "$code" "$output" "$regex"
+  else
+    printf 'ok   %s\n' "$name"
+  fi
+}
+
+LREPO=$TMP/live-repo
+mkdir -p "$LREPO"
+git -C "$LREPO" init -q
+git -C "$LREPO" config user.name test
+git -C "$LREPO" config user.email test@example.com
+printf 'x\n' >"$LREPO/code.ts"
+git -C "$LREPO" add -A
+GIT_AUTHOR_DATE=2026-01-01T12:00:00Z GIT_COMMITTER_DATE=2026-01-01T12:00:00Z git -C "$LREPO" commit -qm feature
+
+LSPEC=$TMP/live-spec.md
+cat >"$LSPEC" <<'EOF'
+# Feature
+
+## Technical plan
+
+### Live check
+- L1 — Home → click Save → the list shows the item
+- L2 — Settings → toggle dark mode → the page turns dark
+
+### Risks
+- None
+EOF
+LDIR=$TMP/live
+FRESH=202606010000
+STALE=202512010000
+
+# live_setup <report lines...>: a fresh live folder with the report and both screenshots.
+live_setup() {
+  rm -rf "$LDIR"
+  mkdir -p "$LDIR"
+  printf '%s\n' "$@" >"$LDIR/report.md"
+  : >"$LDIR/L1.png"
+  : >"$LDIR/L2.png"
+  touch -t $FRESH "$LDIR/L1.png" "$LDIR/L2.png"
+}
+# live_proof <spec>: live-proof.sh run from inside the repo.
+live_proof() { (cd "$LREPO" && bash "$SCRIPTS/live-proof.sh" "$1" "$LDIR"); }
+
+R1='- L1 ✓ Home → click Save — L1.png'
+R2='- L2 ✓ Settings → toggle dark mode — L2.png'
+
+live_setup "$R1" "$R2"
+check "AC1 — live-proof: every path ✓ with a fresh screenshot" 0 "" \
+  live_proof "$LSPEC"
+
+live_setup "$R1" "$R2"
+rm "$LDIR/L2.png"
+check_match "AC2 — live-proof: a missing screenshot is named" 1 'L2.*no screenshot' \
+  live_proof "$LSPEC"
+
+live_setup "$R1" "$R2"
+touch -t $STALE "$LDIR/L1.png"
+check_match "AC3 — live-proof: a screenshot older than HEAD is stale" 1 'L1.*stale' \
+  live_proof "$LSPEC"
+
+R2X='- L2 ✗ Settings → toggle dark mode — the page stayed light'
+live_setup "$R1" "$R2X"
+check_match "AC4 — live-proof: a ✗ prints its report line verbatim" 1 "^- L2 ✗ Settings → toggle dark mode — the page stayed light$" \
+  live_proof "$LSPEC"
+
+live_setup "$R2"
+check_match "AC5 — live-proof: a path with no report line is not walked" 1 'L1.*not walked' \
+  live_proof "$LSPEC"
+
+printf '# Feature\n\n## Technical plan\n\n### Live check\n- none — no app: scripts and markdown\n\n### Risks\n- None\n' >"$TMP/live-none.md"
+rm -rf "$LDIR"
+check "AC6 — live-proof: a live check of none needs no proof" 0 "" \
+  live_proof "$TMP/live-none.md"
+
+check_match "B1 — live-proof: no argument is a usage error" 2 'usage' \
+  bash "$SCRIPTS/live-proof.sh"
+check_match "B1 — live-proof: a missing spec is a usage error" 2 'not found' \
+  bash "$SCRIPTS/live-proof.sh" "$TMP/none.md" "$LDIR"
+
+# --- agent-edits.sh, rs-live -------------------------------------------------
+
+# hook <agent> <tool> <file>: the hook fed a PreToolUse payload from inside the repo.
+hook() {
+  jq -nc --arg a "$1" --arg t "$2" --arg f "$3" --arg c "$LREPO" \
+    '{agent_type: $a, tool_name: $t, tool_input: {file_path: $f}, cwd: $c}' |
+    bash "$SCRIPTS/agent-edits.sh"
+}
+
+check_match "AC7 — agent-edits: rs-live writes its report without a prompt" 0 '"permissionDecision":"allow"' \
+  hook rs-live Write "$LREPO/.rstack/features/my-feature/live/report.md"
+check_match "AC7 — agent-edits: the plugin-prefixed rs-live too" 0 '"permissionDecision":"allow"' \
+  hook rstack:rs-live Write "$LREPO/.rstack/features/my-feature/live/report.md"
+check_match "AC8 — agent-edits: rs-live can't write code" 2 'Blocked' \
+  hook rs-live Write "$LREPO/code.ts"
+check_match "AC8 — agent-edits: rs-live can't edit code" 2 'Blocked' \
+  hook rs-live Edit "$LREPO/code.ts"
+check_match "AC8 — agent-edits: rs-live can't touch the spec" 2 'Blocked' \
+  hook rs-live Edit "$LREPO/.rstack/features/my-feature.md"
+check_match "AC8 — agent-edits: rs-live can't write outside the repo" 2 'Blocked' \
+  hook rs-live Write "$TMP/outside.md"
 
 exit $FAILED
