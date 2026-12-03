@@ -53,6 +53,7 @@ Two decisions, no more: the spec and its plan (your ok starts the build), and th
 | architect | inside `/rs-plan` | single pass, works with you, nothing to isolate |
 | tester | agent `rs-tester` | writes tests from the criteria without seeing an implementation; writes test files only; the build checks it with git |
 | dev | agent `rs-dev` | after each run, the build compares the red files with git; a changed test comes back as a fix round |
+| live check | agent `rs-live` (Sonnet) | walks every path of the live check in the running app before each review, one screenshot per path and a report; a write guard lets it write only `.rstack/features/<slug>/live/`; `live-proof.sh` checks every path is ✓ with a screenshot newer than `HEAD` |
 | reviewer | agent `rs-reviewer` | fresh eyes that didn't write the code; a write guard refuses all its Edit and Write; runs the checks from the project instructions, and the build checks with git that it changed nothing; each blocking item names the check that would have caught it |
 
 ## Language
@@ -119,9 +120,9 @@ The agents are plugin agents, and Claude Code ignores the `hooks` and `permissio
 plugin/                 the rstack plugin, everything it ships
 ├── .claude-plugin/     plugin.json
 ├── skills/             rs-diagnose, rs-plan, rs-build, rs-ship, rs-explain
-├── agents/             rs-tester, rs-dev, rs-reviewer
+├── agents/             rs-tester, rs-dev, rs-live, rs-reviewer
 ├── hooks/              agents.json (the agents' edit hook), hooks.json + register.tsx (the pilot pane)
-├── scripts/            the edit hook's shell scripts, criteria-map.sh and diff-coverage.sh (run by /rs-build)
+├── scripts/            the edit hook's shell scripts, criteria-map.sh, diff-coverage.sh and live-proof.sh (run by /rs-build)
 ├── tests/              the pilot pane's tests, scripts.test.sh (the shell scripts')
 └── types/
 .claude-plugin/         marketplace.json, declaring ./plugin

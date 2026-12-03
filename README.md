@@ -25,7 +25,7 @@ The reviewer's write guard needs `jq`.
 | `/rs-build` | builds it without you: failing tests, implementation, review, with capped fix rounds |
 | `/rs-ship` | rebases, runs the checks again, opens the pull request; merges it when the project allows it and nothing is left to look at, else the merge is yours |
 | `/rs-explain` | turns an explanation into a visual |
-| agents | `rs-tester`, `rs-dev`, `rs-reviewer`, launched by `/rs-build` |
+| agents | `rs-tester`, `rs-dev`, `rs-live`, `rs-reviewer`, launched by `/rs-build` |
 | `/pilot` | a pane beside the chat that shows where every ticket stands and which one waits for you: [docs/pilot.md](docs/pilot.md) |
 
 When another skill or command already uses one of these names, call it with the plugin's prefix: `/rstack:rs-build`.
