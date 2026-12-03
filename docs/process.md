@@ -10,7 +10,7 @@ How a feature goes from a request to a merged pull request, solo or as a team, w
 - **Agents only where isolation pays.** Single-pass work (diagnosing, planning, explaining) runs inside the skill. Work that needs a fresh context or its own guardrails (writing tests, implementing, reviewing) runs in agents.
 - **TDD with frozen tests.** Tests are written red first, committed, then frozen: git checks them after each phase. After every run of the dev, `/rs-build` compares the red files with the red commit; the reviewer checks them again.
 - **Shortest test time, every behaviour covered.** Every criterion, and every behaviour the feature's user can trigger (the result of a rule or a calculation, a refusal, an error path taken, a change in stored state), has a test that observes it, through the cheapest tests that do it: the lowest level that observes the behaviour, one mode unless another runs code or gives a result the first doesn't, no test that checks again what another does. Defensive code may stay untested. What else gets a test or never does is the project's call, not rstack's: its instructions (`AGENTS.md` / `CLAUDE.md`) write its test rules, and the plan, the tester and the reviewer follow them. A ticket with nothing those rules want tested therefore has no criterion and no test, and `/rs-build` runs it without a red phase. The plan sets a ceiling and names each behaviour outside the criteria (`B1`…), the tester names in its tests the IDs they observe, and two scripts check the tests before the reviewer reads them: `criteria-map.sh`, before the dev starts, that every ID of the spec names a test; `diff-coverage.sh`, after green, which changed lines no test runs, handed to the tester once. The reviewer judges what scripts can't, a test that runs without checking anything, and sends back a behaviour no test observes or a test that breaks the project's written test rules; the build loops on it without you.
-- **Seen in the running app, with proof.** A feature its user sees or does in an app has a live check in its plan: paths `L1`, `L2`… through the running app. The dev walks each with the session's browser or simulator tools and saves a screenshot per path in `.rstack/features/<slug>/live/`; a path it can't walk is a Blocker that stops the build, never a silent "not checked". The reviewer reads the screenshots, and the pull request lists the paths seen.
+- **Seen in the running app, with proof.** A feature its user sees or does in an app has a live check in its plan: paths `L1`, `L2`… through the running app. The `rs-live` agent (Sonnet) walks each with the session's browser or simulator tools, before every review, and saves a screenshot per path in `.rstack/features/<slug>/live/` with a report; a path it can't walk is a Blocker that stops the build, never a silent "not checked", and a path it sees failing goes back to the dev before any review. `live-proof.sh` checks the proof against the date of `HEAD`. The reviewer judges each screenshot, and the pull request lists the paths seen.
 - **A KO is a real problem.** The reviewer blocks only on a closed list: a changed test, a behaviour no test observes, a red suite, lint or typecheck, an unmet Definition of Done item, a test against the project's test rules, an unplanned dependency or file, and a bug the feature's user triggers with normal actions, with a consequence they'd feel. Everything else is a note in the pull request.
 - **One plugin.** Skills, agents, hooks and the pilot pane ship together in the Claude Code plugin `rstack`. The agents inherit the session's tools, MCP servers included, and no hook decides in advance what they may run: git catches their overreach after each phase.
 
@@ -53,6 +53,7 @@ Two decisions, no more: the spec and its plan (your ok starts the build), and th
 | architect | inside `/rs-plan` | single pass, works with you, nothing to isolate |
 | tester | agent `rs-tester` | writes tests from the criteria without seeing an implementation; writes test files only; the build checks it with git |
 | dev | agent `rs-dev` | after each run, the build compares the red files with git; a changed test comes back as a fix round |
+| live check | agent `rs-live` (Sonnet) | walks every path of the live check in the running app before each review, one screenshot per path and a report; a write guard lets it write only `.rstack/features/<slug>/live/`; `live-proof.sh` checks every path is ✓ with a screenshot newer than `HEAD` |
 | reviewer | agent `rs-reviewer` | fresh eyes that didn't write the code; a write guard refuses all its Edit and Write; runs the checks from the project instructions, and the build checks with git that it changed nothing; each blocking item names the check that would have caught it |
 
 ## Language
@@ -119,9 +120,9 @@ The agents are plugin agents, and Claude Code ignores the `hooks` and `permissio
 plugin/                 the rstack plugin, everything it ships
 ├── .claude-plugin/     plugin.json
 ├── skills/             rs-diagnose, rs-plan, rs-build, rs-ship, rs-explain
-├── agents/             rs-tester, rs-dev, rs-reviewer
+├── agents/             rs-tester, rs-dev, rs-live, rs-reviewer
 ├── hooks/              agents.json (the agents' edit hook), hooks.json + register.tsx (the pilot pane)
-├── scripts/            the edit hook's shell scripts, criteria-map.sh and diff-coverage.sh (run by /rs-build)
+├── scripts/            the edit hook's shell scripts, criteria-map.sh, diff-coverage.sh and live-proof.sh (run by /rs-build)
 ├── tests/              the pilot pane's tests, scripts.test.sh (the shell scripts')
 └── types/
 .claude-plugin/         marketplace.json, declaring ./plugin

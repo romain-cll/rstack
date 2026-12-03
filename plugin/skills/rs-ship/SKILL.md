@@ -113,7 +113,7 @@ Body, from the spec and your checks only, nothing invented:
 The project instructions (`AGENTS.md` / `CLAUDE.md`) allow rstack to merge its pull requests — a line such as `rstack: merge automatically` — and every one of these holds:
 
 - the spec's `## Review notes` is "Nothing": no Worth noting, no `[outside spec]`, no `To decide, outside the feature:`, no blocking item shipped anyway;
-- the live check is `none`, or each of its paths has its screenshot, ✓ in the body;
+- the live check is `none`, or `bash "${CLAUDE_PLUGIN_ROOT}/scripts/live-proof.sh" .rstack/features/<slug>.md .rstack/features/<slug>/live` exits 0 (each path ✓ with a screenshot not older than the author date of `HEAD`, which the rebase keeps), ✓ in the body;
 - the Definition of Done is met or "none": nothing went to "To check before merging".
 
 Then merge when the pipeline passes, never before: `gh pr merge <number> --auto --delete-branch`, `glab mr merge <iid> --auto-merge --remove-source-branch --yes`, with the merge method of the project instructions (squash, rebase), else the repository's default. The tool waits for the CI and the approvals the repository requires; it merges nothing they refuse. The command fails (auto-merge disabled on the repository, nothing to wait for on GitHub, a conflict) → no merge: the pull request stays open, its error goes in the report.
