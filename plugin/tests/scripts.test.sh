@@ -238,6 +238,29 @@ touch -t $STALE "$LDIR/L1.png"
 check_match "AC3 — live-proof: a screenshot older than HEAD is stale" 1 'L1.*stale' \
   live_proof "$LSPEC"
 
+# The author date, not the committer date, dates HEAD: a rebase keeps the first, moves the second.
+# live_proof_at <author date> <committer date>: a fresh repo whose HEAD carries both dates.
+live_proof_at() {
+  local repo=$TMP/live-repo-dates
+  rm -rf "$repo"
+  mkdir -p "$repo"
+  git -C "$repo" init -q
+  git -C "$repo" config user.name test
+  git -C "$repo" config user.email test@example.com
+  printf 'x\n' >"$repo/code.ts"
+  git -C "$repo" add -A
+  GIT_AUTHOR_DATE=$1 GIT_COMMITTER_DATE=$2 git -C "$repo" commit -qm feature
+  (cd "$repo" && bash "$SCRIPTS/live-proof.sh" "$LSPEC" "$LDIR")
+}
+
+live_setup "$R1" "$R2"
+check "AC1 — live-proof: a rebased HEAD (old author date, new committer date) keeps the proof" 0 "" \
+  live_proof_at 2026-01-01T12:00:00Z 2026-12-01T12:00:00Z
+
+live_setup "$R1" "$R2"
+check_match "AC3 — live-proof: stale by the author date, even when the committer date is older" 1 'L1.*stale' \
+  live_proof_at 2026-09-01T12:00:00Z 2026-01-01T12:00:00Z
+
 R2X='- L2 ✗ Settings → toggle dark mode — the page stayed light'
 live_setup "$R1" "$R2X"
 check_match "AC4 — live-proof: a ✗ prints its report line verbatim" 1 "^- L2 ✗ Settings → toggle dark mode — the page stayed light$" \
